@@ -171,3 +171,7 @@ container or a drawn machine that is not a Proxmox node or guest). See `override
 npm ci --prefix node --omit=dev --ignore-scripts
 uv sync && uv run pytest && uv run ruff check .
 ```
+
+`tests/test_leak_guard.py` fails on any tracked file that holds a public address, MAC or
+domain not made for examples. The rules and the exceptions are in `tests/leak_guard.py`.
+Binary files fail too, because they cannot be checked.

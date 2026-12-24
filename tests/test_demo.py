@@ -11,37 +11,18 @@ import tokenize
 from pathlib import Path
 
 import pytest
+from leak_guard import DOMAIN, IPV4, IPV6, MAC, RESERVED, reserved_domain
 
 from homelab_inventory import cli
 from homelab_inventory import demo as demo_data
 
 PAGES = ("README", "proxmox", "docker-hosts", "network", "ingress", "unmatched")
 TABS = ("summary", "access", "networks", "overview", "every")
-RESERVED = [
-    ipaddress.ip_network(n)
-    for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32")
-]
-IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)")
-IPV6 = re.compile(r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
-MAC = re.compile(r"(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Za-z])")
-# Endings that make a dotted word a domain; file names and script properties are not.
-DOMAIN = re.compile(
-    r"(?<![\w.-])(?:[\w-]+\.)+(?:com|net|org|io|uk|dev|app|me|co|de|us|info|xyz|cloud|tv|"
-    r"test|example|home|lan|local|internal|arpa)(?![\w-])",
-    re.IGNORECASE,
-)
 # The pages' own link to this tool, and the SVG namespace.
 NOT_DATA = ("github.com", "www.w3.org")
 # Any dotted word with a lettered ending, for text we wrote ourselves.
 ANY_DOMAIN = re.compile(r"(?<![\w.-])(?:[\w-]+\.)+[A-Za-z]{2,}(?![\w-])")
 FILE_NAMES = ("config.yml", "overrides.yml", "inventory.json", "config.example.yml")
-
-
-def reserved_domain(name: str) -> bool:
-    last_two = ".".join(name.split(".")[-2:])
-    return last_two in ("example.com", "example.net", "example.org") or name.endswith(
-        (".test", ".example")
-    )
 
 
 def unreserved(text: str, written: str) -> list[str]:

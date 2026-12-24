@@ -1,0 +1,61 @@
+name: CI
+
+# Lint, tests and a demo run. Everything here runs on invented data: no secrets.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          npm ci --prefix node --omit=dev --ignore-scripts
+          uv sync --locked
+          node/node_modules/.bin/playwright-core install --with-deps chromium
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Check the Node script
+        run: node --check node/render.js
+
+      - name: Test
+        run: uv run --locked pytest
+
+      # `demo` only warns when a diagram or picture cannot be made, so look for them.
+      - name: Demo
+        run: |
+          uv run --locked homelab-inventory demo --out "$RUNNER_TEMP/demo"
+          cd "$RUNNER_TEMP/demo/generated"
+          for file in README.md diagram.html diagram.svg share/share.html share/share-counts.html \
+            share/share-summary.png share/share-every.png; do
+            test -s "$file" || { echo "demo did not write $file"; exit 1; }
+          done
