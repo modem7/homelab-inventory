@@ -45,7 +45,6 @@ written.
 The commands below run from the root of this repo. Your settings and the output live in a
 separate folder of your own, shown here as `~/homelab` and passed as `--docs`.
 
-
 1. Create `~/homelab/inventory/config.yml`; `config.example.yml` shows the options.
 2. Copy `.env.example` to `.env` in this repo and fill it in. Never commit it.
 
@@ -131,7 +130,7 @@ Checked in each project's own repository on 24 December 2026. Both may have chan
 - **[Scanopy](https://github.com/scanopy/scanopy)** (AGPL-3.0 community edition, and a
   commercial one): a server with a scanning daemon. Proxmox (beta), Docker and UniFi are among
   its integrations; no Traefik or Cloudflare API integration is listed. Outputs include
-  topology views, a REST API, and CSV and image exports.
+  topology views, a REST API, and CSV, PNG, SVG and Mermaid exports.
 
 ## Diagram
 

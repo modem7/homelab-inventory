@@ -58,3 +58,14 @@ def test_a_missing_picture_stops_the_workflow():
 def test_the_jobs_run_only_when_the_repository_is_public():
     for job in jobs().values():
         assert job["if"] == "github.event.repository.visibility == 'public'"
+
+
+def test_only_master_and_a_manual_run_start_it_and_only_deploy_can_write():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8"))
+    # YAML 1.1 reads the key `on` as true.
+    assert workflow[True] == {"push": {"branches": ["master"]}, "workflow_dispatch": {}}
+    assert workflow["permissions"] == {}
+    assert {name: job["permissions"] for name, job in workflow["jobs"].items()} == {
+        "build": {"contents": "read"},
+        "deploy": {"pages": "write", "id-token": "write"},
+    }

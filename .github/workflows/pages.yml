@@ -14,7 +14,7 @@ permissions: {}
 
 jobs:
   build:
-    # A private repository has no Pages site, so there is nothing to build for.
+    # Publish only once the repository is public; until then there is no site to build.
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 10
