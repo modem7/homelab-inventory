@@ -29,7 +29,7 @@ Line endings, encoding and indentation follow `.editorconfig`.
 
 Never commit a real address, MAC, domain or machine name, in a file or a commit message.
 Use the documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32),
-MACs from 00:00:5E:00:53:00/24 and domains such as `example.com` or `*.test`.
+MACs from 00:00:5E:00:53:xx and domains such as `example.com` or `*.test`.
 
 `tests/test_leak_guard.py` checks the files; `tests/leak_guard.py` says what it cannot see,
 so read your change too. Add an exception there only for a made-up value, and name its files.

@@ -1,6 +1,6 @@
 """The rules for what may be committed: only addresses, MACs and domains made for examples.
 
-- MACs: only the documentation block 00:00:5E:00:53:00/24. Read with colons, dashes, Cisco
+- MACs: only the documentation block 00:00:5E:00:53:xx. Read with colons, dashes, Cisco
   dots, bare (12 hex digits with at least one letter) and inside a link-local address.
 - IP addresses: a public one must be in a documentation range. IPv4-mapped IPv6 is read too.
 - Domains: only names made for examples and the services in SERVICES.
@@ -8,7 +8,7 @@
 A domain is a dotted word with one of the endings in TLDS, or a dotted host after `://` or `@`.
 A single-label host, as in `http://name:port`, passes.
 Every file is read, lockfiles, SVG and HTML included. A file that is not UTF-8 text fails.
-The registry hosts in LOCKFILE_HOSTS are allowed in the two lockfiles and nowhere else.
+The registry hosts in LOCKFILE_HOSTS are allowed in the two lockfiles and this file only.
 
 Not caught: machine names; endings not in TLDS (README.md names the common ones); an address
 written with dashes (93-184-216-34), regex-escaped, split up or encoded; a MAC made only of

@@ -50,7 +50,7 @@ jobs:
       - name: Test
         run: uv run --locked pytest
 
-      # `demo` only warns when a diagram or picture cannot be made, so look for them.
+      # A missing picture only warns in `demo`, so look for the files.
       - name: Demo
         run: |
           uv run --locked homelab-inventory demo --out "$RUNNER_TEMP/demo"
