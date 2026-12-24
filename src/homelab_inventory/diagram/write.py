@@ -60,7 +60,7 @@ def diagram(inventory, graph, written) -> dict[str, str]:
 def load_graph(docs: Path):
     """The inventory, its links and the overview list, from a checkout."""
     inventory = store.load(docs / "generated/inventory.json")
-    config = yaml.safe_load((docs / "inventory/config.yml").read_text()) or {}
+    config = yaml.safe_load((docs / "inventory/config.yml").read_text(encoding="utf-8")) or {}
     written, _ = overrides.load(
         docs / "inventory/overrides.yml",
         config.get("public_names"),
@@ -150,9 +150,9 @@ def share(docs: Path, out: Path, keep=(), hide=(), committed=False, warnings=Non
         if found:
             return [f"share: counts copy not written, {len(found)} name(s) still there", *found]
     out.mkdir(parents=True, exist_ok=True)
-    (out / "share.html").write_text(html.document(drawn, font))
+    (out / "share.html").write_text(html.document(drawn, font), encoding="utf-8")
     if committed:
-        (out / "share-counts.html").write_text(counted)
+        (out / "share-counts.html").write_text(counted, encoding="utf-8")
         # The SVG and PNG made below use the old drawing style, so the committed copy is the
         # pages and screenshots of some of their tabs. With no browser, old pictures stay.
         try:
@@ -167,6 +167,7 @@ def share(docs: Path, out: Path, keep=(), hide=(), committed=False, warnings=Non
         return []
     still = svg.draw(model, big, every=True, moving=False)
     png = node({"cmd": "png", "svg": still, "width": round(min(big.width * 2, 6000))})
-    (out / "share.svg").write_text(svg.draw(model, big, every=True, font=font))
+    drawing = svg.draw(model, big, every=True, font=font)
+    (out / "share.svg").write_text(drawing, encoding="utf-8")
     (out / "share.png").write_bytes(png)
     return []

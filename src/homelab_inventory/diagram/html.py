@@ -66,7 +66,7 @@ def _data(views) -> str:
 
 
 def script() -> str:
-    return (Path(__file__).parent / "page.js").read_text()
+    return (Path(__file__).parent / "page.js").read_text(encoding="utf-8")
 
 
 def document(views, font: str, title="Homelab") -> str:

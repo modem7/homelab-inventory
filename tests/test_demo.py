@@ -52,7 +52,7 @@ def test_demo_renders_every_page(tmp_path, monkeypatch, capsys):
     # A folder that looks like a real homelab: none of it may be read or changed.
     here = tmp_path / "here"
     (here / "inventory").mkdir(parents=True)
-    (here / "inventory/config.yml").write_text("not: [valid")
+    (here / "inventory/config.yml").write_text("not: [valid", encoding="utf-8")
     (here / "inventory/overrides.yml").write_text("not: [valid")
     before = files(here)
     monkeypatch.chdir(here)
@@ -67,12 +67,13 @@ def test_demo_renders_every_page(tmp_path, monkeypatch, capsys):
         assert (generated / f"{page}.md").stat().st_size > 200, page
     for name in ("diagram.svg", "share/share.html", "share/share-counts.html"):
         assert (generated / name).stat().st_size > 1000, name
-    text = (generated / "diagram.html").read_text()
+    text = (generated / "diagram.html").read_text(encoding="utf-8")
+    assert "1 has no sign-in recorded" in text
     panes = re.split(r'data-pane="(\w+)"', text)
     found = dict(zip(panes[1::2], panes[2::2], strict=True))
     for tab in TABS:
         assert found[tab].count('data-id="') >= 3, tab
-    unmatched = (generated / "unmatched.md").read_text()
+    unmatched = (generated / "unmatched.md").read_text(encoding="utf-8")
     assert "Every source and host was read." in unmatched
     assert "No errors in overrides.yml." in unmatched
     assert "No ambiguous matches." in unmatched

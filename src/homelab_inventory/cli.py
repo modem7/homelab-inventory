@@ -40,7 +40,7 @@ def chosen_sources(config) -> list[str]:
 def collect(docs: Path, env, session_factory, now: str) -> list[str]:
     from .collectors import COLLECTORS
 
-    config = yaml.safe_load((docs / "inventory/config.yml").read_text()) or {}
+    config = yaml.safe_load((docs / "inventory/config.yml").read_text(encoding="utf-8")) or {}
     target = docs / "generated/inventory.json"
     sources = {
         name: partial(function, config[name] or {}, env, session_factory())

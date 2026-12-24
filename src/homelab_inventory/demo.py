@@ -36,7 +36,6 @@ auth_middlewares:
   - chain-sso@file
 own_login:
   - authentik
-  - trilium (Library)
   - nextcloud (Library)
   - vaultwarden (Library)
   - gitea (Workshop)

@@ -354,3 +354,23 @@ def test_data_only_the_every_app_tab_holds_is_checked_too(tmp_path, monkeypatch)
     monkeypatch.setattr(redact, "apply", apply)
     assert write.share(docs, out)
     assert not out.exists()
+
+
+def test_the_counts_copy_counts_apps_with_no_sign_in_recorded(tmp_path):
+    from homelab_inventory import build
+
+    # Any `own_login:` entry makes the summary list the open apps as "No sign-in recorded".
+    docs, _ = checkout(tmp_path, "own_login: [nothing]\n")
+    inv = inventory(
+        container("apps", "secretapp"),
+        r.Route("traefik", "ingress", "secret.example.test", ["http://secretapp:80"],
+                via="traefik", entry="https"),
+    )  # fmt: skip
+    store.save(docs / "generated/inventory.json", inv)
+    errors, _ = build.render(docs)
+    assert errors == []
+    share = docs / "generated/share"
+    assert "secretapp" in (share / "share.html").read_text(encoding="utf-8")
+    counted = (share / "share-counts.html").read_text(encoding="utf-8")
+    assert "No sign-in recorded" in counted
+    assert "secretapp" not in counted.casefold()

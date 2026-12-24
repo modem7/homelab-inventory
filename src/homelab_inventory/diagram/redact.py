@@ -390,6 +390,7 @@ SERVICE_HEADS = ("Route", "Runs with", "Image", "Web address", "Reached as", "Us
 NAME_LISTS = ("Sign in inside the app", "Public, read-only", "Sign-in page first",
               "No sign-in page at the front door", "Limited to approved addresses",
               "Reached without passing Traefik", "Of those, with their own sign-in",
+              "No sign-in recorded",
               "App databases")  # fmt: skip
 
 

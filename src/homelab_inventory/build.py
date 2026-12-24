@@ -16,7 +16,7 @@ def render(docs: Path) -> tuple[list[str], list[str]]:
     if not target.exists():
         return [f"{target} does not exist: run collect first"], []
     inventory = store.load(target)
-    config = yaml.safe_load((docs / "inventory/config.yml").read_text()) or {}
+    config = yaml.safe_load((docs / "inventory/config.yml").read_text(encoding="utf-8")) or {}
     broken = []
     try:
         written, warnings = overrides.load(
@@ -39,7 +39,7 @@ def render(docs: Path) -> tuple[list[str], list[str]]:
     out = docs / "generated"
     try:
         for name, text in write.diagram(inventory, graph, written).items():
-            (out / name).write_text(text)
+            (out / name).write_text(text, encoding="utf-8")
     except (NodeError, OSError) as error:
         # The pages still matter; an older diagram is left as it was.
         errors.append(f"diagram not written: {error}")
@@ -51,5 +51,5 @@ def render(docs: Path) -> tuple[list[str], list[str]]:
     drawn = (out / "diagram.svg").exists()
     pictures = [path for _, path in pages.PICTURES if (out / path).exists()]
     for name, text in pages.build(inventory, graph, drawn, pictures).items():
-        (out / name).write_text(text)
+        (out / name).write_text(text, encoding="utf-8")
     return errors, warnings

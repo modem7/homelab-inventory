@@ -11,7 +11,7 @@ def empty() -> dict:
 def load(path: Path) -> dict:
     if not path.exists():
         return empty()
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     out = empty()
     out["sources"] = data.get("sources", {})
     out["records"].update(data.get("records", {}))
@@ -30,5 +30,5 @@ def save(path: Path, inventory: dict) -> None:
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(ordered, indent=2, sort_keys=True) + "\n")
+    tmp.write_text(json.dumps(ordered, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     tmp.replace(path)

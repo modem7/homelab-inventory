@@ -23,7 +23,7 @@ def empty() -> dict:
 
 def load(path: Path, public_names=None, private=()) -> tuple[dict, list[str]]:
     """Return the overrides and any warnings. A badly shaped file raises."""
-    data = (yaml.safe_load(path.read_text()) if path.exists() else None) or {}
+    data = (yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None) or {}
     if not isinstance(data, dict):
         raise OverrideError("overrides.yml must be a mapping")
     out = empty()
