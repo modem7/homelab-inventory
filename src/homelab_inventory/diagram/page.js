@@ -213,7 +213,7 @@
           at = [(a.r + b.x) / 2, a.y];
         } else {
           // A target under the front doors: go round them, so neither line nor words hide.
-          const sx = a.r + 120, bus = rect(sheet.querySelector(".t-servers")).t - 10;
+          const sx = a.r + 120, bus = rect(sheet.querySelector(".t-servers")).t - 20;
           pts = [[a.r, a.y], [sx, a.y], [sx, bus], [ex, bus], [ex, b.t]];
           at = [a.r, a.y];
         }

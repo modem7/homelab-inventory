@@ -162,7 +162,7 @@ def draw_overview(model) -> str:
         solo = server.about == "separate server" and len(server.children) == 1
         inner = "".join(_machine(m, solo) for m in server.children)
         boxes += (f'<section class="e-server" data-node="{server.id}"><h2>{escape(server.label)}'
-                  f'</h2><p class="fixed">{escape(server.about)} · {escape(server.caption)}</p>'
+                  f'</h2><p class="fixed">{escape(every.under(server))}</p>'
                   f'<div class="t-grid">{inner}</div></section>')
     copies = "".join(
         f'<button type="button" class="box e-node e-copy" data-id="{b.id}" data-node="{b.id}">'
@@ -228,12 +228,13 @@ def draw_networks(model) -> str:
                 key=lambda p: p[0][0].removeprefix(views.MARK).casefold()))
             label = "" if net is host else (
                 f'<b class="e-name box" role="button" tabindex="0" data-id="{net.id}">'
-                f"{escape(net.label)}</b> <small class=\"fixed\">{len(net.apps)} "
-                f"container{'s' if len(net.apps) != 1 else ''}</small>")
+                f"{escape(net.label)}</b> "
+                f'<small class="fixed">{every.counted(len(net.apps), "container")}</small>')
             inner += f'<div class="e-vm">{label}<div class="e-fl">{names}</div></div>'
+        total = every.counted(host.count, "container")
         boxes += (f'<section class="e-server box" data-id="{host.id}" data-node="{host.id}">'
                   f"<h2>{escape(host.label)}</h2><p class=\"fixed\">Docker host · "
-                  f'{host.count} containers</p><div class="t-grid">{inner}</div></section>')
+                  f'{total}</p><div class="t-grid">{inner}</div></section>')
     return _sheet("networks", top + f'<div class="t-servers t-nets">{boxes}</div>{_lines(model)}',
                   "Each heading is a Docker network. ● marks an app that Traefik publishes. "
                   "A line runs from Traefik to each host that has a published app or shares a "

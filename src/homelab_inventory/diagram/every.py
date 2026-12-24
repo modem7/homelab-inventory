@@ -115,8 +115,14 @@ def _parents(records, published) -> dict[str, str]:
     return flat
 
 
-def _machines(n: int) -> str:
-    return f"{n} virtual machine{'s' if n != 1 else ''}"
+def counted(n: int, word: str) -> str:
+    return f"{n} {word}{'s' if n != 1 else ''}"
+
+
+def under(server) -> str:
+    """The words under a server's name. `about` is not said twice."""
+    said = [server.about] if server.about != server.caption else []
+    return " · ".join([*said, server.caption])
 
 
 def every(inventory, graph, written, share=None) -> Model:
@@ -196,7 +202,7 @@ def every(inventory, graph, written, share=None) -> Model:
     def machine(server, guest):
         rows = by_host.get(guest.label.casefold(), [])
         item = add(server, guest.label)
-        item.caption = f"{len(rows)} containers"
+        item.caption = counted(len(rows), "container")
         item.dim = guest.dim
         item.details = list(guest.details)
         published = {c["name"] for k, c in rows if k in pub}
@@ -244,8 +250,9 @@ def every(inventory, graph, written, share=None) -> Model:
         server.id = f"e-box:server{len(out.items)}"
         guests = top.children if not loose else [top]
         # A guest whose node is not drawn is on its own too, but it is still virtual.
-        physical = loose and top.about != "virtual guest"
-        server.caption = "physical server" if physical else _machines(len(guests))
+        # Outside Proxmox we cannot tell whether a machine is physical.
+        unknown = loose and top.about != "virtual guest"
+        server.caption = server.about if unknown else counted(len(guests), "virtual machine")
         plain, withs = [], []
         for guest in guests:
             (withs if by_host.get(guest.label.casefold()) else plain).append(guest)
@@ -254,7 +261,7 @@ def every(inventory, graph, written, share=None) -> Model:
             machine(server, guest)
         if plain and not loose:
             rest = add(server, "Machines without containers", fixed=True)
-            rest.caption = _machines(len(plain))
+            rest.caption = counted(len(plain), "virtual machine")
             off = [p.label for p in plain if p.dim]
             rest.note = f"off: {_and(off)}" if off else ""
             for p in plain:
@@ -381,7 +388,7 @@ def draw(model) -> str:
         solo = server.about == "separate server" and len(server.children) == 1
         inner = "".join(_machine(m, solo) for m in server.children)
         boxes += (f'<section class="e-server"><h2>{escape(server.label)}</h2>'
-                  f'<p class="fixed">{escape(server.about)} · {escape(server.caption)}</p>'
+                  f'<p class="fixed">{escape(under(server))}</p>'
                   f'<div class="e-grid">{inner}</div></section>')
     copies = "".join(
         f'<button type="button" class="box e-node e-copy" data-id="{b.id}">'

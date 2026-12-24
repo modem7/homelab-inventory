@@ -157,13 +157,32 @@ def server_of(m, label):
     return next(i for i in m.items if i.id.startswith("e-box:server") and i.label == label)
 
 
-def test_a_physical_server_is_not_called_a_virtual_machine():
-    _, _, m = made()
-    assert server_of(m, "Edge").caption == "physical server"
-    assert "virtual machine" not in every.draw(m).split("<h2>Edge</h2>")[1].split("</p>")[0]
+def heads(page):
+    """Server name -> the line under it."""
+    found = re.findall(r'<h2>([^<]*)</h2><p class="fixed">([^<]*)</p>', page)
+    return dict(found)
 
 
-def test_a_physical_server_still_gets_the_one_copy_warning(monkeypatch):
+def test_a_server_outside_proxmox_is_called_a_separate_server_once():
+    inv, graph, m = made()
+    assert server_of(m, "Edge").caption == "separate server"
+    assert server_of(m, "Edge").about == "separate server"
+    for page in (every.draw(m), tabs.draw_overview(tabs.overview(inv, graph, {}))):
+        assert heads(page)["Edge"] == "separate server"
+        assert heads(page)["Pve1"] == "home server · 3 virtual machines"
+
+
+def test_one_container_is_counted_in_good_english():
+    inv, graph, m = made()
+    pages = (every.draw(m), tabs.draw_overview(tabs.overview(inv, graph, {})),
+             tabs.draw_networks(tabs.networks(inv, graph)))
+    for page in pages:
+        assert not re.search(r"\b1 containers", page)
+    assert ">1 container<" in pages[0] and "1 container</p>" in pages[2]
+    assert "2 containers" in pages[0]
+
+
+def test_a_separate_server_still_gets_the_one_copy_warning(monkeypatch):
     # Only items with a caption are flagged.
     monkeypatch.setattr(every._Backups, "left_out", lambda self: [("Edge", ["vault"])])
     _, _, m = made()
@@ -191,7 +210,7 @@ def test_machines_without_containers_are_counted_in_good_english(vmids, said):
 
 
 # Where the words on the Access tab's lines sit, and the front door boxes they can hide behind.
-PROBE = """
+PROBE = r"""
 const {chromium} = require(process.argv[1]);
 (async () => {
   let browser;
@@ -207,9 +226,22 @@ const {chromium} = require(process.argv[1]);
         const rect = (e) => e.getBoundingClientRect();
         const label = rect([...pane.querySelectorAll("text.e-lab")]
           .find((t) => t.textContent === "skips the front door"));
-        return [...pane.querySelectorAll(".e-node, .e-server")].map(rect).filter((b) =>
+        const hidden = [...pane.querySelectorAll(".e-node, .e-server")].map(rect).filter((b) =>
           label.left < b.right && label.right > b.left
           && label.top < b.bottom - 2 && label.bottom - 3 > b.top).length;
+        // The corners of each line. Only the rerouted one has three.
+        const svg = pane.querySelector("svg.e-lines");
+        const corners = [...svg.querySelectorAll('path[fill="none"]')].map((p) =>
+          [...p.getAttribute("d").matchAll(/Q[^,]+,(\S+)/g)].map((m) => Number(m[1])));
+        const round = corners.find((c) => c.length === 3);
+        if (!round) return {hidden};
+        const top = svg.getBoundingClientRect().top;
+        const servers = rect(pane.querySelector(".t-servers")).top - top;
+        const front = rect(pane.querySelector('[data-node="a-box:traefik"]')).bottom - top;
+        const bus = round[1];
+        const lanes = corners.filter((c) => c !== round).flat()
+          .filter((y) => y > front && y < servers);
+        return {hidden, above: servers - bus, below: bus - Math.max(...lanes)};
       });
       await page.close();
     }
@@ -219,7 +251,7 @@ const {chromium} = require(process.argv[1]);
 """
 
 
-def test_no_box_hides_the_words_on_the_line_that_skips_the_front_door(tmp_path):
+def test_the_line_that_skips_the_front_door_is_clear_of_boxes_and_arrows(tmp_path):
     assert demo.create(tmp_path)[0] == []
     page = (tmp_path / "generated/diagram.html").as_uri()
     library = str(layout.node_dir() / "node_modules/playwright-core")
@@ -228,4 +260,8 @@ def test_no_box_hides_the_words_on_the_line_that_skips_the_front_door(tmp_path):
     if done.returncode == 77:
         pytest.skip("Chromium is not installed")
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout) == {"800": 0, "1280": 0, "1600": 0, "2400": 0}
+    found = json.loads(done.stdout)
+    assert {width: f["hidden"] for width, f in found.items()} == dict.fromkeys(found, 0)
+    for width in ("800", "1600"):
+        # An arrowhead is 9 px tall, and the line must not touch it or the lanes over it.
+        assert found[width]["above"] >= 18 and found[width]["below"] >= 8, found[width]
