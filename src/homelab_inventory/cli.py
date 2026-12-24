@@ -1,5 +1,6 @@
 import argparse
 import os
+import shutil
 import sys
 from datetime import UTC, datetime
 from functools import partial
@@ -9,15 +10,18 @@ import requests
 import yaml
 from dotenv import load_dotenv
 
-from . import build, store
-from .collectors import COLLECTORS, CONTAINER_SOURCES
+from . import build, demo, store
 from .diagram import write
-from .diagram.layout import NodeError
+from .diagram.layout import NodeError, node_dir
 from .run import run
+
+# The collectors are imported where used: udmp reads a .env on import, and `demo` must not.
 
 
 def chosen_sources(config) -> list[str]:
     """Sources to read: every configured one, but only one container source."""
+    from .collectors import COLLECTORS, CONTAINER_SOURCES
+
     containers = [name for name in CONTAINER_SOURCES if name in config]
     pick = config.get("container_source")
     if pick is None and len(containers) > 1:
@@ -34,6 +38,8 @@ def chosen_sources(config) -> list[str]:
 
 
 def collect(docs: Path, env, session_factory, now: str) -> list[str]:
+    from .collectors import COLLECTORS
+
     config = yaml.safe_load((docs / "inventory/config.yml").read_text()) or {}
     target = docs / "generated/inventory.json"
     sources = {
@@ -50,6 +56,27 @@ def collect(docs: Path, env, session_factory, now: str) -> list[str]:
     )
     store.save(target, inventory)
     return problems
+
+
+def run_demo(out: Path) -> int:
+    reason = demo.refusal(out)
+    if reason:
+        print(f"demo: not written: {reason}", file=sys.stderr)
+        return 1
+    drawing = shutil.which("node") and (node_dir() / "node_modules").is_dir()
+    try:
+        errors, warnings = demo.create(out)
+    except OSError as error:
+        print(f"demo: not written: {error}", file=sys.stderr)
+        return 1
+    if not drawing:
+        errors = [e for e in errors if not e.startswith("diagram not written")]
+        print("demo: diagrams and share copies skipped: Node or its packages are missing")
+    for line in warnings + errors:
+        print(f"warning: {line}", file=sys.stderr)
+    page = out / "generated" / ("diagram.html" if drawing else "README.md")
+    print(f"demo: written, open {page}")
+    return 1 if errors else 0
 
 
 def main() -> None:
@@ -79,7 +106,12 @@ def main() -> None:
     share.add_argument(
         "--hide", action="append", default=[], choices=["machine-names"], help="also remove these"
     )
+    sample = commands.add_parser("demo", help="Draw an invented homelab, with no credentials")
+    sample.add_argument("--out", type=Path, required=True, help="a new or empty folder")
     args = parser.parse_args()
+
+    if args.command == "demo":
+        sys.exit(run_demo(args.out))
 
     if args.command == "share":
         try:
@@ -92,6 +124,8 @@ def main() -> None:
 
     problems = []
     if args.command != "render":
+        from .collectors import COLLECTORS  # noqa: F401  (first, so udmp's .env still wins)
+
         # udmp loads a .env of its own on import, so a named file has to override it.
         load_dotenv(args.env_file or Path(".env"), override=args.env_file is not None)
         now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")

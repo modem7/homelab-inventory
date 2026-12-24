@@ -6,6 +6,23 @@ Run it on demand from a trusted machine. The commands below run from the root of
 repo. Your settings and the output live in a separate folder of your own, shown here as
 `~/homelab` and passed as `--docs`.
 
+## Demo
+
+An invented homelab: no credentials and no homelab needed, and it contacts no service.
+From a checkout, with `uv` and Node 26:
+
+```bash
+npm ci --prefix node --omit=dev --ignore-scripts
+uv run homelab-inventory demo --out demo-homelab
+```
+
+Open `demo-homelab/generated/diagram.html`. The Markdown pages sit beside it and the share
+copies are in `generated/share/`. Every name and address in it is made up.
+
+`--out` must be a new or empty folder, or an earlier demo whose settings and inventory are
+unchanged. Screenshots are also taken if Chromium is installed (see
+[Share copies](#share-copies)); without Node, only the Markdown pages are written.
+
 ## Setup
 
 1. Create `~/homelab/inventory/config.yml`; `config.example.yml` shows the options.
