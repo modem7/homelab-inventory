@@ -5,7 +5,7 @@ from homelab_inventory import overrides
 
 def write(tmp_path, text):
     path = tmp_path / "overrides.yml"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     return path
 
 

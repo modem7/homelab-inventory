@@ -93,6 +93,12 @@ def rules(inventory, graph, keep=(), hide=()) -> Rules:
                 counts["docker"] = counts.get("docker", 0) + 1
                 for name in (host.casefold(), host.lower()):
                     out.machines[name] = f"docker-{counts['docker']}"
+        # A storage with no machine behind it is drawn under its own name. No dash in the alias:
+        # a storage called "storage" would then be found inside its own replacement.
+        stores = {s["name"] for s in records["storage"]} | {j["storage"] for j in records["job"]}
+        for number, store in enumerate(sorted(filter(None, stores)), 1):
+            for name in (store.casefold(), store.lower()):
+                out.machines.setdefault(name, f"storage{number}")
     return out
 
 

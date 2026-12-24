@@ -14,7 +14,8 @@ def test_save_is_stable_regardless_of_record_order(tmp_path):
     two["records"]["host"] = [b, a]
     store.save(tmp_path / "1.json", one)
     store.save(tmp_path / "2.json", two)
-    assert (tmp_path / "1.json").read_text() == (tmp_path / "2.json").read_text()
+    first, second = (tmp_path / name for name in ("1.json", "2.json"))
+    assert first.read_text(encoding="utf-8") == second.read_text(encoding="utf-8")
     assert store.load(tmp_path / "1.json")["records"]["host"][0]["name"] == "a"
 
 

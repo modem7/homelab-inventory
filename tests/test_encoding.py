@@ -6,12 +6,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-SRC = Path(__file__).parent.parent / "src/homelab_inventory"
+TESTS = Path(__file__).parent
+SRC = TESTS.parent / "src/homelab_inventory"
 
 
 def test_every_text_read_and_write_names_its_encoding():
     missing = []
-    for path in sorted(SRC.rglob("*.py")):
+    for path in sorted([*SRC.rglob("*.py"), *TESTS.glob("*.py")]):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not isinstance(node, ast.Call):
                 continue
@@ -20,7 +21,7 @@ def test_every_text_read_and_write_names_its_encoding():
             if name in ("read_text", "write_text", "open") and not any(
                 k.arg == "encoding" for k in node.keywords
             ):
-                missing.append(f"{path.relative_to(SRC).as_posix()}:{node.lineno}")
+                missing.append(f"{path.relative_to(TESTS.parent).as_posix()}:{node.lineno}")
     assert missing == []
 
 

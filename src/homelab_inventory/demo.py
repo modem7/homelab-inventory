@@ -219,19 +219,27 @@ def _rest() -> list:
         r.Storage("proxmox", "keeper", "pbs", server=_ip("keeper")),
         r.Storage("proxmox", "strongroom", "nfs", server=_ip("strongroom")),
         r.Storage("proxmox", "fast-disks", "lvmthin"),
+        r.Storage("proxmox", "glacier", "cifs", server="glacier.example.net"),
         r.Job("proxmox", "nightly", storage="keeper", schedule="01:00", all_guests=True,
               excluded=[199, 203]),
         r.Job("proxmox", "weekly", storage="strongroom", schedule="sun 03:30",
               guests=[101, 102, 202, 203]),
+        r.Job("proxmox", "monthly", storage="glacier", schedule="sat 04:00", guests=[102]),
     ]  # fmt: skip
+
+
+def records() -> dict:
+    """The invented records, before `sanitise`."""
+    out = store.empty()["records"]
+    for record in [*_hosts(), *_guests(), *_containers(), *_routes(), *_rest()]:
+        out[type(record).__name__.lower()].append(r.as_dict(record))
+    return out
 
 
 def inventory() -> dict:
     """What `collect` would have saved."""
     out = store.empty()
-    for record in [*_hosts(), *_guests(), *_containers(), *_routes(), *_rest()]:
-        out["records"][type(record).__name__.lower()].append(r.as_dict(record))
-    out["records"], _ = sanitise(out["records"], PUBLIC)
+    out["records"], _ = sanitise(records(), PUBLIC)
     out["sources"] = {
         name: {"status": "ok", "read": READ, "error": ""}
         for name in ("cloudflare", "docker", "proxmox", "traefik", "unifi")

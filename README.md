@@ -20,7 +20,7 @@ Open `demo-homelab/generated/diagram.html`. The Markdown pages sit beside it and
 copies are in `generated/share/`. Every name and address in it is made up.
 
 `--out` must be a new or empty folder, or an earlier demo whose settings and inventory are
-unchanged. Screenshots are also taken if Chromium is installed (see
+unchanged. A rerun overwrites the generated pages. Screenshots are also taken if Chromium is installed (see
 [Share copies](#share-copies)); without Node, only the Markdown pages are written.
 
 ## Setup
@@ -113,7 +113,7 @@ uv run homelab-inventory share --docs ~/homelab --out ~/homelab-share
 Writes `share.html`, `share.svg` and `share.png`. By default they hold no IP or
 MAC addresses, subnets, ports or public hostnames. `--keep addresses` and
 `--keep public-names` put those back; `--hide machine-names` also renames
-machines. Records listed under `hide:` never appear. Read the picture before you
+machines and storage. Records listed under `hide:` never appear. Read the picture before you
 post it: names of containers, machines and images are kept (an image name can
 carry your user name), and free text is only cleaned of the things listed here.
 
@@ -123,7 +123,8 @@ The share page includes the Summary tab, redacted and checked like the others.
 `share-summary.png` and `share-every.png`, screenshots of its Summary and Every app tabs, to
 `generated/share/`, so they are refreshed with the diagram. `share-counts.html` (Summary, Overview
 and Access tabs, with `share-counts-*.png`) has no service names: apps are only counted, machines
-are renamed, and only the plumbing (Traefik, Cloudflare, Crowdsec) keeps its name. Its own leak
+and storage are renamed, and only the plumbing (Traefik, Cloudflare, Crowdsec, Authentik)
+keeps its name. Its own leak
 check stops the write if any container name is still there. `share` itself
 still refuses an `--out` inside `generated/` and writes the older-style `share.svg` and `share.png`.
 The screenshots need Chromium: `npx --prefix node playwright-core install chromium`. Without it,

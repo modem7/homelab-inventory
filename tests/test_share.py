@@ -14,8 +14,8 @@ ADDRESSES = ("10.0.0.20", "10.0.0.11", "172.20.0.3", "00:00:5e:00:53:01")
 
 def checkout(tmp_path, overrides=""):
     (tmp_path / "docs/inventory").mkdir(parents=True)
-    (tmp_path / "docs/inventory/config.yml").write_text("public_names: {}\n")
-    (tmp_path / "docs/inventory/overrides.yml").write_text(overrides)
+    (tmp_path / "docs/inventory/config.yml").write_text("public_names: {}\n", encoding="utf-8")
+    (tmp_path / "docs/inventory/overrides.yml").write_text(overrides, encoding="utf-8")
     store.save(tmp_path / "docs/generated/inventory.json", inventory())
     return tmp_path / "docs", tmp_path / "out"
 
@@ -25,7 +25,7 @@ def said(out):
     texts = ""
     for path in out.iterdir():
         if path.suffix != ".png":
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             start, end = text.index("@font-face"), text.index("format('truetype')}")
             texts += text[:start] + text[end:]
     return texts
@@ -82,8 +82,8 @@ def test_render_commits_the_default_copies_and_a_copy_without_service_names(tmp_
     share = docs / "generated/share"
     names = {p.name for p in share.iterdir()}
     assert {"share.html", "share-counts.html"} <= names  # the pictures need Chromium
-    assert "secretapp" in (share / "share.html").read_text().casefold()
-    counted = (share / "share-counts.html").read_text().casefold()
+    assert "secretapp" in (share / "share.html").read_text(encoding="utf-8").casefold()
+    counted = (share / "share-counts.html").read_text(encoding="utf-8").casefold()
     assert "secretapp" not in counted
     assert "pve1" not in counted  # machines are renamed too
 
@@ -233,7 +233,7 @@ def test_a_control_character_does_not_break_the_drawing(tmp_path):
     link_ = 'links: [{from: apps, to: edge, kind: sync, label: "a\\x01b"}]\n'
     docs, out = checkout(tmp_path, link_)
     assert write.share(docs, out) == []
-    ElementTree.fromstring((out / "share.svg").read_text())
+    ElementTree.fromstring((out / "share.svg").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("machine", ["example", "example.test", "test"])
@@ -283,7 +283,7 @@ def test_a_dotted_machine_name_is_hidden_behind_a_wildcard(written):
 def test_share_cleans_the_access_and_network_views(tmp_path):
     docs, out = checkout(tmp_path, "auth_middlewares: [auth@file]\n")
     assert write.share(docs, out, hide=["machine-names"]) == []
-    page = (out / "share.html").read_text()
+    page = (out / "share.html").read_text(encoding="utf-8")
     assert 'data-pane="access"' in page and 'data-pane="networks"' in page
     for value in PUBLIC + ADDRESSES + ("pve1",):
         assert value not in said(out)
@@ -374,3 +374,42 @@ def test_the_counts_copy_counts_apps_with_no_sign_in_recorded(tmp_path):
     counted = (share / "share-counts.html").read_text(encoding="utf-8")
     assert "No sign-in recorded" in counted
     assert "secretapp" not in counted.casefold()
+
+
+def test_a_storage_with_no_machine_is_renamed_like_a_machine(tmp_path):
+    from homelab_inventory import build
+
+    docs, out = checkout(tmp_path)
+    inv = inventory(
+        r.Storage("proxmox", "Cellarbox", "cifs", server="cellar.example.test"),
+        r.Job("proxmox", "weekly", storage="Cellarbox", schedule="sun 02:00", guests=[100]),
+    )
+    store.save(docs / "generated/inventory.json", inv)
+    errors, _ = build.render(docs)
+    assert errors == []
+    share = docs / "generated/share"
+    # Kept where machine names are kept, gone where they are hidden.
+    assert "Cellarbox" in (share / "share.html").read_text(encoding="utf-8")
+    counted = (share / "share-counts.html").read_text(encoding="utf-8")
+    assert "cellarbox" not in counted.casefold()
+    assert "storage1" in counted
+    assert write.share(docs, out, hide=["machine-names"]) == []
+    assert "cellarbox" not in said(out).casefold()
+    graph = link(inv["records"], empty_overrides())
+    rules = redact.rules(inv, graph, hide=["machine-names"])
+    assert redact.leaks({"page": "on Cellarbox"}, inv, rules) == ["page: cellarbox"]
+
+
+@pytest.mark.parametrize("name", ["local", "storage", "data", "backup", "store"])
+def test_an_ordinary_storage_name_does_not_stop_the_share(tmp_path, name):
+    from homelab_inventory import build
+
+    docs, out = checkout(tmp_path)
+    inv = inventory(
+        r.Storage("proxmox", name, "cifs", server="cellar.example.test"),
+        r.Job("proxmox", "weekly", storage=name, schedule="sun 02:00", guests=[100]),
+    )
+    store.save(docs / "generated/inventory.json", inv)
+    errors, _ = build.render(docs)
+    assert errors == []
+    assert write.share(docs, out, hide=["machine-names"]) == []

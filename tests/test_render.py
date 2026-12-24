@@ -10,14 +10,15 @@ from homelab_inventory import build, store
 
 def checkout(tmp_path, overrides=""):
     (tmp_path / "inventory").mkdir()
-    (tmp_path / "inventory/config.yml").write_text("public_names: {}\n")
-    (tmp_path / "inventory/overrides.yml").write_text(overrides)
+    (tmp_path / "inventory/config.yml").write_text("public_names: {}\n", encoding="utf-8")
+    (tmp_path / "inventory/overrides.yml").write_text(overrides, encoding="utf-8")
     store.save(tmp_path / "generated/inventory.json", inventory())
     return tmp_path
 
 
 def read_all(docs):
-    return {p.name: p.read_text() for p in (docs / "generated").iterdir() if p.is_file()}
+    found = (docs / "generated").iterdir()
+    return {p.name: p.read_text(encoding="utf-8") for p in found if p.is_file()}
 
 
 def test_render_writes_links_and_pages_and_is_stable(tmp_path):
@@ -83,7 +84,7 @@ def test_render_writes_the_diagram_and_links_it(tmp_path):
     docs = checkout(tmp_path)
     assert build.render(docs) == ([], [])
     # The embed depends on whether Chromium took screenshots; the link is always there.
-    assert "](diagram.svg)" in (docs / "generated/README.md").read_text()
+    assert "](diagram.svg)" in (docs / "generated/README.md").read_text(encoding="utf-8")
     assert (docs / "generated/diagram.html").exists()
 
 
@@ -94,7 +95,7 @@ def test_the_readme_shows_the_screenshots_when_they_exist(tmp_path):
         (docs / "generated/share").mkdir(parents=True, exist_ok=True)
         (docs / "generated/share" / name).write_bytes(b"png")
     build.render(docs)
-    readme = (docs / "generated/README.md").read_text()
+    readme = (docs / "generated/README.md").read_text(encoding="utf-8")
     assert "![Summary](share/share-summary.png)" in readme
     assert "![Every app](share/share-every.png)" in readme
     assert "![Homelab diagram]" not in readme

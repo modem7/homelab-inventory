@@ -75,7 +75,9 @@ def run_demo(out: Path) -> int:
     for line in warnings + errors:
         print(f"warning: {line}", file=sys.stderr)
     page = out / "generated" / ("diagram.html" if drawing else "README.md")
-    print(f"demo: written, open {page}")
+    # A console such as cp1252 cannot print every folder name.
+    encoding = sys.stdout.encoding or "utf-8"
+    print(f"demo: written, open {page}".encode(encoding, "backslashreplace").decode(encoding))
     return 1 if errors else 0
 
 

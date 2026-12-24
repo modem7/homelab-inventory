@@ -107,9 +107,9 @@ def test_an_override_corrects_a_purpose():
 
 def test_purposes_in_overrides_must_map_text_to_text(tmp_path):
     path = tmp_path / "overrides.yml"
-    path.write_text("purposes:\n  web: Games\n")
+    path.write_text("purposes:\n  web: Games\n", encoding="utf-8")
     assert overrides.load(path)[0]["purposes"] == {"web": "Games"}
-    path.write_text("purposes:\n  web: [Games]\n")
+    path.write_text("purposes:\n  web: [Games]\n", encoding="utf-8")
     with pytest.raises(overrides.OverrideError):
         overrides.load(path)
 
@@ -117,7 +117,7 @@ def test_purposes_in_overrides_must_map_text_to_text(tmp_path):
 def test_share_cleans_the_summary(tmp_path):
     docs, out = checkout(tmp_path, "purposes:\n  web: web.example.test things\n")
     assert write.share(docs, out, hide=["machine-names"]) == []
-    page = (out / "share.html").read_text()
+    page = (out / "share.html").read_text(encoding="utf-8")
     pane = page[page.index('<div data-pane="summary"') : page.index('<div data-pane="access"')]
     assert "web things" in pane and "example.test" not in pane
     assert "twin" not in said(out) and "pve1" not in said(out)
@@ -177,11 +177,11 @@ def test_an_app_open_on_purpose_is_not_flagged():
 
 def test_public_in_overrides_reaches_the_page(tmp_path):
     path = tmp_path / "overrides.yml"
-    path.write_text("public:\n  - web\n")
+    path.write_text("public:\n  - web\n", encoding="utf-8")
     written = overrides.load(path)[0]
     graph = link(inventory()["records"], empty_overrides())
     assert "Public, read-only" in write.diagram(inventory(), graph, written)["diagram.html"]
-    path.write_text("public:\n  - [web]\n")
+    path.write_text("public:\n  - [web]\n", encoding="utf-8")
     with pytest.raises(overrides.OverrideError):
         overrides.load(path)
 

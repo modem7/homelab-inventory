@@ -6,3 +6,4 @@ __pycache__/
 config.yml
 inventory.json
 node/node_modules/
+demo-homelab/
