@@ -117,7 +117,7 @@ in its output, the overrides are bad or match nothing, there is no inventory,
 
 ## How it differs from Labdex and Scanopy
 
-Checked in each project's own repository on 24 December 2026. Both may have changed since.
+Checked in each project's own repository and documentation on 24 December 2026. Both may have changed since.
 
 - **This tool**: command line, run on demand. Reads the Proxmox, Dockhand or Docker socket
   proxy, UniFi, Traefik and Cloudflare APIs, and writes Markdown pages and diagrams. There is

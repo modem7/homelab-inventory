@@ -32,4 +32,4 @@ Use the documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 200
 MACs from 00:00:5E:00:53:xx and domains such as `example.com` or `*.test`.
 
 `tests/test_leak_guard.py` checks the files; `tests/leak_guard.py` says what it cannot see,
-so read your change too. Add an exception there only for a made-up value, and name its files.
+so read your change too. Add an exception there only for a made-up value or the project's own public address, and name its files.
