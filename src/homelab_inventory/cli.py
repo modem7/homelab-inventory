@@ -109,7 +109,9 @@ def main() -> None:
         "--hide", action="append", default=[], choices=["machine-names"], help="also remove these"
     )
     sample = commands.add_parser("demo", help="Draw an invented homelab, with no credentials")
-    sample.add_argument("--out", type=Path, required=True, help="a new or empty folder")
+    sample.add_argument(
+        "--out", type=Path, required=True,
+        help="a new or empty folder, or an unchanged earlier demo")
     args = parser.parse_args()
 
     if args.command == "demo":
