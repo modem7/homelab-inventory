@@ -57,7 +57,7 @@ def test_hide_machine_names(tmp_path):
     text = said(out)
     for name in ("pve1", "twin"):  # "twin" is only named on a shared card
         assert name not in text
-    assert "node-1" in text
+    assert "node1" in text
 
 
 @pytest.mark.parametrize("overrides", ["hide: oops\n", "hide: [nothing]\n"])
@@ -125,7 +125,8 @@ def test_an_address_from_overrides_is_removed(tmp_path):
     assert "10.9.9.9" not in said(out)
 
 
-@pytest.mark.parametrize("name", ["Stra\u00dfe", "backup", "web", "apps", "Cloudflare"])
+@pytest.mark.parametrize("name", ["Stra\u00dfe", "backup", "web", "apps", "Cloudflare",
+                                  "docker", "node1", "docker1", "guest1", "storage1"])
 def test_awkward_machine_names_are_hidden_without_refusing(tmp_path, name):
     docs, out = checkout(tmp_path)
     saved = store.load(docs / "generated/inventory.json")
@@ -400,14 +401,39 @@ def test_a_storage_with_no_machine_is_renamed_like_a_machine(tmp_path):
     assert redact.leaks({"page": "on Cellarbox"}, inv, rules) == ["page: cellarbox"]
 
 
-@pytest.mark.parametrize("name", ["local", "storage", "data", "backup", "store"])
-def test_an_ordinary_storage_name_does_not_stop_the_share(tmp_path, name):
+@pytest.mark.parametrize(
+    "names",
+    ["local", "storage", "data", "backup", "store", "machines",
+     # Names that are, or are inside, an alias.
+     "docker", "guest", "node", "node1", "guest1", "docker1", "storage1", "backups storage1"],
+)  # fmt: skip
+def test_an_ordinary_storage_name_does_not_stop_the_share(tmp_path, names):
+    from homelab_inventory import build
+
+    docs, out = checkout(tmp_path)
+    rows = [
+        row
+        for number, name in enumerate(names.split())
+        for row in (
+            r.Storage("proxmox", name, "cifs", server="cellar.example.test"),
+            r.Job("proxmox", f"job{number}", storage=name, schedule="sun 02:00", guests=[100]),
+        )
+    ]
+    store.save(docs / "generated/inventory.json", inventory(*rows))
+    errors, _ = build.render(docs)
+    assert errors == []
+    assert write.share(docs, out, hide=["machine-names"]) == []
+
+
+@pytest.mark.parametrize("name", ["node1", "guest1", "docker1", "storage1"])
+def test_a_container_named_like_an_alias_does_not_stop_the_share(tmp_path, name):
     from homelab_inventory import build
 
     docs, out = checkout(tmp_path)
     inv = inventory(
-        r.Storage("proxmox", name, "cifs", server="cellar.example.test"),
-        r.Job("proxmox", "weekly", storage=name, schedule="sun 02:00", guests=[100]),
+        container("apps", name),
+        r.Storage("proxmox", "Cellarbox", "cifs", server="cellar.example.test"),
+        r.Job("proxmox", "weekly", storage="Cellarbox", schedule="sun 02:00", guests=[100]),
     )
     store.save(docs / "generated/inventory.json", inv)
     errors, _ = build.render(docs)

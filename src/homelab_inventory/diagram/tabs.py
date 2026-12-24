@@ -177,7 +177,7 @@ def draw_overview(model) -> str:
 
 def _machine(item, plain=False) -> str:
     head = "" if plain else (
-        f'<b class="e-name box" role="button" tabindex="0" data-id="{item.id}">'
+        f'<b class="e-name box{_fixed(item)}" role="button" tabindex="0" data-id="{item.id}">'
         f"{escape(item.label)}</b> ")
     out = f'<div class="e-vm">{head}<small class="fixed">{escape(item.caption)}</small>'
     if item.tone == "warn" and item.note:

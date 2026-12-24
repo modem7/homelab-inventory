@@ -114,12 +114,13 @@ Writes `share.html`, `share.svg` and `share.png`. By default they hold no IP or
 MAC addresses, subnets, ports or public hostnames. `--keep addresses` and
 `--keep public-names` put those back; `--hide machine-names` also renames
 machines and storage. Records listed under `hide:` never appear. Read the picture before you
-post it: names of containers, machines and images are kept (an image name can
+post it: names of containers, machines, storage and images are kept (an image name can
 carry your user name), and free text is only cleaned of the things listed here.
 
 The share page includes the Summary tab, redacted and checked like the others.
 
-`render` and `run` also write the default `share.html` (no `--keep` or `--hide` flags) plus
+`render` and `run` also write the default `share.html` (no `--keep` or `--hide` flags, so it keeps machine and
+storage names) plus
 `share-summary.png` and `share-every.png`, screenshots of its Summary and Every app tabs, to
 `generated/share/`, so they are refreshed with the diagram. `share-counts.html` (Summary, Overview
 and Access tabs, with `share-counts-*.png`) has no service names: apps are only counted, machines

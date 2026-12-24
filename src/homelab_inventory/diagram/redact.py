@@ -74,11 +74,23 @@ def rules(inventory, graph, keep=(), hide=()) -> Rules:
         used.add(alias)
         out.names[name] = alias
     if out.machine_names:
+        # An alias is one word, and never a real name: a name found inside a replacement
+        # would look like a leak and stop every share copy.
+        stores = {s["name"] for s in records["storage"]} | {j["storage"] for j in records["job"]}
+        taken = stores | {c[key] for c in records["container"] for key in ("name", "host")}
+        for machine in graph.machines.values():
+            taken |= {machine.record["name"], *machine.record.get("aliases", [])}
+        taken = {name.casefold() for name in taken}
         counts = {}
+
+        def fresh(kind):
+            counts[kind] = counts.get(kind, 0) + 1
+            while f"{kind}{counts[kind]}" in taken:
+                counts[kind] += 1
+            return f"{kind}{counts[kind]}"
+
         for ident in sorted(set(graph.canonical.values())):
-            machine = graph.machines[ident]
-            counts[machine.kind] = counts.get(machine.kind, 0) + 1
-            alias = f"{machine.kind}-{counts[machine.kind]}"
+            alias = fresh(graph.machines[ident].kind)
             for member, root in graph.canonical.items():
                 if root == ident:
                     machine = graph.machines[member]
@@ -90,15 +102,14 @@ def rules(inventory, graph, keep=(), hide=()) -> Rules:
         # A container's host need not have a record of its own, and is still a machine.
         for host in sorted({c["host"] for c in records["container"]}):
             if host.casefold() not in out.machines:
-                counts["docker"] = counts.get("docker", 0) + 1
+                alias = fresh("docker")
                 for name in (host.casefold(), host.lower()):
-                    out.machines[name] = f"docker-{counts['docker']}"
-        # A storage with no machine behind it is drawn under its own name. No dash in the alias:
-        # a storage called "storage" would then be found inside its own replacement.
-        stores = {s["name"] for s in records["storage"]} | {j["storage"] for j in records["job"]}
-        for number, store in enumerate(sorted(filter(None, stores)), 1):
+                    out.machines[name] = alias
+        # A storage with no machine behind it is drawn under its own name.
+        for store in sorted(filter(None, stores)):
+            alias = fresh("storage")
             for name in (store.casefold(), store.lower()):
-                out.machines.setdefault(name, f"storage{number}")
+                out.machines.setdefault(name, alias)
     return out
 
 
