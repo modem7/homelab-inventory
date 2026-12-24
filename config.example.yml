@@ -1,0 +1,27 @@
+# Copy to inventory/config.yml in your homelab folder (--docs). Remove a section to skip that source.
+# Your tokens are sent to these URLs, so trust this file as much as .env.
+# Over http:// a token crosses the network unencrypted: use https where you can.
+unifi: {}
+proxmox:
+  url: https://pve.example.internal:8006
+  verify_tls: true
+# Container source: dockhand or dockerproxy. Required only if both sections are present.
+container_source: dockhand
+dockhand:
+  url: http://dockhand.example.internal:3000
+  # Host addresses, by environment name. These win over what Dockhand reports.
+  addresses: {}
+# Alternative to dockhand: read-only Docker socket proxies (GET only), one per host.
+# dockerproxy:
+#   hosts:
+#     - name: host-a
+#       url: http://host-a.example.internal:2375
+#       address: 192.0.2.10   # optional
+traefik:
+  url: http://traefik.example.internal:8082
+cloudflare:
+  account_id: "00000000000000000000000000000000"
+# Names for public addresses, so none are written to the docs.
+public_names: {}
+# Docker or other internal subnets outside RFC 1918, written as they are.
+private_ranges: []

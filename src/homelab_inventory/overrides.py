@@ -1,0 +1,61 @@
+"""Hand-written facts from inventory/overrides.yml, checked and sanitised."""
+
+from pathlib import Path
+
+import yaml
+
+from .sanitise import sanitise
+
+KEYS = {"hosts": list, "links": list, "overview": list, "hide": list,
+        "ignore": list, "auth_middlewares": list, "traefik_host": str,
+        "purposes": dict, "own_login": list,
+        "public": list}
+REQUIRED = {"hosts": ("name",), "links": ("from", "to", "kind")}
+
+
+class OverrideError(Exception):
+    pass
+
+
+def empty() -> dict:
+    return {key: kind() for key, kind in KEYS.items()}
+
+
+def load(path: Path, public_names=None, private=()) -> tuple[dict, list[str]]:
+    """Return the overrides and any warnings. A badly shaped file raises."""
+    data = (yaml.safe_load(path.read_text()) if path.exists() else None) or {}
+    if not isinstance(data, dict):
+        raise OverrideError("overrides.yml must be a mapping")
+    out = empty()
+    for key, value in data.items():
+        if key not in KEYS:
+            raise OverrideError(f"overrides.yml: unknown key {key!r}")
+        if value is None:
+            continue
+        if not isinstance(value, KEYS[key]):
+            raise OverrideError(f"overrides.yml: {key} must be a {KEYS[key].__name__}")
+        out[key] = value
+    for key, fields in REQUIRED.items():
+        for row in out[key]:
+            if not isinstance(row, dict) or any(
+                not isinstance(row.get(f), str) or not row[f] for f in fields
+            ):
+                raise OverrideError(f"overrides.yml: every {key} entry needs {', '.join(fields)}")
+    for row in out["hosts"]:
+        lists = [row.get(f, []) for f in ("addresses", "macs", "aliases")]
+        texts = [isinstance(v, list) and all(isinstance(i, str) for i in v) for v in lists]
+        if not all(texts) or not isinstance(row.get("role", ""), str):
+            raise OverrideError("overrides.yml: host addresses, macs and aliases are lists of text")
+    if any(not isinstance(row.get("label", ""), str) for row in out["links"]):
+        raise OverrideError("overrides.yml: a link label must be text")
+    for key in ("overview", "hide", "ignore", "auth_middlewares", "own_login",
+                "public"):
+        if any(not isinstance(v, str) for v in out[key]):
+            raise OverrideError(f"overrides.yml: {key} entries must be names")
+    if any(not isinstance(t, str) or not t for pair in out["purposes"].items() for t in pair):
+        raise OverrideError("overrides.yml: purposes maps an app name to a group name")
+    clean, unnamed = sanitise(out, public_names or {}, private)
+    warnings = []
+    if unnamed:
+        warnings.append(f"overrides.yml: {unnamed} public address(es) replaced; use a role name")
+    return clean, warnings

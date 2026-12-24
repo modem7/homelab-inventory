@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "homelab-inventory"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "requests",
+    "pyyaml",
+    "python-dotenv",
+    "udmp-monitor",
+]
+
+[project.scripts]
+homelab-inventory = "homelab_inventory.cli:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/homelab_inventory"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.uv.sources]
+udmp-monitor = { git = "https://github.com/modem7/udmp-monitor", rev = "e3a575b0a760a9e45af27790067a3f6fe352b3f9" }

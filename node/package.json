@@ -1,0 +1,10 @@
+{
+  "name": "homelab-inventory-node",
+  "private": true,
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "dejavu-fonts-ttf": "2.37.3",
+    "elkjs": "0.12.2",
+    "playwright-core": "1.66.1"
+  }
+}

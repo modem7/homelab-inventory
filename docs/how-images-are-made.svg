@@ -1,0 +1,77 @@
+<svg viewBox="0 0 900 1160" width="900" height="1160" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="how-images-are-made-title how-images-are-made-desc">
+<title id="how-images-are-made-title">How the images in generated/ are made</title>
+<desc id="how-images-are-made-desc">The collect command reads the homelab sources into generated/inventory.json; render links it, draws the diagrams, writes redacted share copies only if leak checks pass, screenshots them with Chromium, and writes the Markdown pages.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker></defs>
+<rect width="900" height="1160" fill="#2d3142"/>
+<rect x="24" y="16" width="852" height="288" rx="8" fill="#353a4f" stroke="rgba(245,245,245,0.14)"/>
+<text x="40" y="40" font-family="ui-monospace, Consolas, Menlo, monospace" font-size="12" font-weight="600" fill="#bfc0c0" text-anchor="start" letter-spacing="1.5">COLLECT · READS THE HOMELAB</text>
+<rect x="24" y="320" width="852" height="256" rx="8" fill="#353a4f" stroke="rgba(245,245,245,0.14)"/>
+<text x="40" y="344" font-family="ui-monospace, Consolas, Menlo, monospace" font-size="12" font-weight="600" fill="#bfc0c0" text-anchor="start" letter-spacing="1.5">RENDER · NO NETWORK</text>
+<rect x="24" y="592" width="852" height="400" rx="8" fill="#353a4f" stroke="rgba(245,245,245,0.14)"/>
+<text x="40" y="616" font-family="ui-monospace, Consolas, Menlo, monospace" font-size="12" font-weight="600" fill="#bfc0c0" text-anchor="start" letter-spacing="1.5">SHARE COPIES</text>
+<rect x="24" y="1008" width="852" height="112" rx="8" fill="#353a4f" stroke="rgba(245,245,245,0.14)"/>
+<text x="40" y="1032" font-family="ui-monospace, Consolas, Menlo, monospace" font-size="12" font-weight="600" fill="#bfc0c0" text-anchor="start" letter-spacing="1.5">PAGES</text>
+<path d="M450 120 V152" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 208 V232" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 280 V368" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M268 396 H300" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 424 V464" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 544 V632" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 688 V708" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 788 V820" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M570 748 H660" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 876 V904" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M450 976 V1040" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M756 776 V1060 Q756 1068 748 1068 H600" fill="none" stroke="#bfc0c0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="462" y="809" font-family="ui-monospace, Consolas, Menlo, monospace" font-size="12" font-weight="600" fill="#f5f5f5" text-anchor="start">YES</text>
+<text x="615" y="738" font-family="ui-monospace, Consolas, Menlo, monospace" font-size="12" font-weight="600" fill="#f5f5f5" text-anchor="middle">NO</text>
+<rect x="184" y="56" width="532" height="64" rx="32" fill="#2d3142"/>
+<rect x="184" y="56" width="532" height="64" rx="32" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="84" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Five homelab sources</text>
+<text x="450.0" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">Proxmox · Dockhand or dockerproxy · UniFi · Traefik · Cloudflare</text>
+<rect x="300" y="152" width="300" height="56" rx="6" fill="#2d3142"/>
+<rect x="300" y="152" width="300" height="56" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="176" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Collect and sanitise</text>
+<text x="450.0" y="198" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">cli.py · run.py</text>
+<rect x="300" y="232" width="300" height="48" rx="6" fill="#2d3142"/>
+<rect x="300" y="232" width="300" height="48" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.5"/>
+<text x="450.0" y="262" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">generated/inventory.json</text>
+<rect x="48" y="368" width="220" height="56" rx="6" fill="#2d3142"/>
+<rect x="48" y="368" width="220" height="56" rx="6" fill="#2d3142" stroke="#949eb2" stroke-width="1.5"/>
+<text x="158.0" y="392" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Hand-written settings</text>
+<text x="158.0" y="414" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">overrides.yml · config.yml</text>
+<rect x="300" y="368" width="300" height="56" rx="6" fill="#2d3142"/>
+<rect x="300" y="368" width="300" height="56" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="392" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Link the records</text>
+<text x="450.0" y="414" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">build.py · link.py</text>
+<rect x="300" y="464" width="300" height="80" rx="6" fill="#2d3142"/>
+<rect x="300" y="464" width="300" height="80" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="490" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Draw the diagrams</text>
+<text x="450.0" y="512" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">diagram.svg · ELK in Node</text>
+<text x="450.0" y="532" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">diagram.html · five tabs</text>
+<rect x="300" y="632" width="300" height="56" rx="6" fill="#2d3142"/>
+<rect x="300" y="632" width="300" height="56" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="656" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Redact for sharing</text>
+<text x="450.0" y="678" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">write.py · redact.py</text>
+<polygon points="450,708 570,748 450,788 330,748" fill="#2d3142"/>
+<polygon points="450,708 570,748 450,788 330,748" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.5"/>
+<text x="450" y="754" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Leak checks pass?</text>
+<rect x="660" y="720" width="192" height="56" rx="6" fill="#2d3142"/>
+<rect x="660" y="720" width="192" height="56" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="756.0" y="744" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Nothing written</text>
+<text x="756.0" y="766" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">old copies stay</text>
+<rect x="300" y="820" width="300" height="56" rx="6" fill="#2d3142"/>
+<rect x="300" y="820" width="300" height="56" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="844" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Write share pages</text>
+<text x="450.0" y="866" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">share.html · share-counts.html</text>
+<rect x="300" y="904" width="300" height="72" rx="6" fill="#2d3142"/>
+<rect x="300" y="904" width="300" height="72" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="926" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Screenshot five PNGs</text>
+<text x="450.0" y="948" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">Playwright Chromium</text>
+<text x="450.0" y="968" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">no Chromium: old PNGs stay</text>
+<rect x="300" y="1040" width="300" height="56" rx="6" fill="#2d3142"/>
+<rect x="300" y="1040" width="300" height="56" rx="6" fill="#2d3142" stroke="#bfc0c0" stroke-width="1.5"/>
+<text x="450.0" y="1064" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#f5f5f5" text-anchor="middle">Write Markdown pages</text>
+<text x="450.0" y="1086" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="middle">pages.py · includes README.md</text>
+<text x="24" y="1144" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="400" fill="#bfc0c0" text-anchor="start">If drawing diagram.svg or diagram.html fails, the share copies are skipped; pages are still written.</text>
+</svg>

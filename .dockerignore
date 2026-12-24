@@ -1,0 +1,7 @@
+.venv
+.git
+.env
+config.yml
+tests
+docs
+node/node_modules

@@ -1,0 +1,149 @@
+import re
+
+import pytest
+from sample import empty_overrides, inventory
+
+from homelab_inventory.diagram import every, model, redact, summary, tabs
+from homelab_inventory.link import link
+
+
+def made(**written):
+    inv = inventory()
+    graph = model.shown(link(inv["records"], empty_overrides()))
+    return inv, graph, every.every(inv, graph, written)
+
+
+def _contrast(one, two):
+    def light(colour):
+        parts = (int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5))
+        r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    high, low = sorted((light(one), light(two)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def apps(m):
+    return [i for i in m.walk() if i.id.startswith("e-box:") and i.group]
+
+
+def test_a_published_app_says_how_it_comes_in_and_where_its_address_is():
+    _, _, m = made()
+    web = next(i for i in apps(m) if i.label == "web" and i.via)
+    heads = [h for h, _ in web.details]
+    assert web.via == "traefik" and "Web address" in heads and "Comes in through" in heads
+    assert ("Web address", "web.example.test") in web.details
+
+
+def test_the_markup_holds_no_link_and_no_data_outside_text():
+    _, _, m = made()
+    page = every.draw(m)
+    assert "href=" not in page and "<a " not in page
+    assert "web.example.test" not in redact.html_text(page)  # addresses live in the panel only
+    assert 'id="e-sheet"' in page
+
+
+def test_a_share_copy_cleans_the_popup_and_the_page_text():
+    inv, graph, m = made()
+    rules = redact.rules(inv, graph)
+    redact.apply(m, rules)
+    page = every.draw(m)
+    said = redact.model_text(m) + redact.html_text(page)
+    assert "web.example.test" not in said and "10.0.0.20" not in said
+
+
+def test_group_colours_are_readable_and_none_looks_like_attention():
+    for name, colour, _ in (*every.GROUPS, (*every.OTHER, "")):
+        assert colour not in ("#e0a83a", "#ef6b64"), name
+        assert _contrast(colour, "#333333") >= 3, name
+
+
+def test_helpers_sit_under_the_app_they_belong_to():
+    cs = [
+        {"name": "Wiki", "labels": {}},
+        {"name": "Wiki-db", "labels": {}},
+        {"name": "Redis", "labels": {"com.docker.compose.project": "p",
+                                    "com.docker.compose.service": "redis"}},
+        {"name": "Shop", "labels": {"com.docker.compose.project": "p",
+                                   "com.docker.compose.service": "shop"}},
+        {"name": "Mailer", "labels": {"com.docker.compose.project": "p",
+                                     "com.docker.compose.service": "mailer",
+                                     "com.docker.compose.depends_on": "shop:started"}},
+    ]
+    assert every._parents(cs, {"Shop", "Wiki"}) == {"Wiki-db": "Wiki", "Mailer": "Shop"}
+    assert re.search(r"^[A-Z]", every.group("Nextcloud-Sync")[0])
+
+
+def webs(m):
+    return sorted((i.group, i.details[1][1]) for i in apps(m) if i.label == "web")
+
+
+# A label of the Summary tab, and one only the owner has.
+@pytest.mark.parametrize("group", ["Running the homelab", "Games"])
+def test_purposes_move_an_app_as_on_the_summary_tab(group):
+    _, _, m = made(purposes={"WEB": group})
+    assert [g for g, _ in webs(m)] == [group, group]
+    assert all(i.details[0] == ("Used for", group) for i in apps(m) if i.label == "web")
+    page = every.draw(m)
+    assert f">{group}</div>" in page  # a heading over the published one
+    assert f">{group}</u>" in page  # and in the legend
+    assert page.count(">web</span>") == 2  # neither is dropped for having a new group
+    # Our own headings are left out of the share copies' leak check; the owner's are not.
+    assert (group in redact.html_text(page)) is (group not in every.OURS)
+
+
+def test_a_purpose_can_name_one_host_as_on_the_summary_tab():
+    _, _, m = made(purposes={"web (Edge)": "Games"})
+    assert webs(m) == [("Games", "Edge"), ("Other", "Apps")]
+
+
+def test_the_access_tab_follows_purposes_too():
+    inv, graph, _ = made()
+    m = tabs.access(inv, graph, {"purposes": {"web": "Games"}})
+    page = tabs.draw_access(m)
+    assert ">Games</div>" in page and ">web</span>" in page
+    assert "Games" in redact.html_text(page)
+
+
+def test_a_share_copy_cleans_a_group_the_owner_named():
+    inv, graph, m = made(purposes={"web": "web.example.test things"})
+    redact.apply(m, redact.rules(inv, graph))
+    assert "web.example.test" not in every.draw(m)
+
+
+def test_a_group_of_the_owners_gets_the_colour_for_any_other():
+    assert every.group("web", {"web": "Games"})[1] == every.OTHER[1]
+
+
+def test_a_load_balancer_is_part_of_the_network():
+    assert every.group("haproxy")[0] == "Network and management"
+
+
+@pytest.mark.parametrize("box", [".e-servers{", ".e-backups{"])
+def test_columns_fit_any_number_of_servers(box):
+    rule = every.STYLE.split(box, 1)[1].split("}", 1)[0]
+    assert "repeat(auto-fit," in rule and "calc(" not in rule
+
+
+def test_a_purpose_can_name_the_traefik_host():
+    inv, graph, m = made(purposes={"web (Apps)": "Games"})
+    assert webs(m) == [("Games", "Apps"), ("Other", "Edge")]
+    written = {"purposes": {"web (Apps)": "Games"}}
+    assert "Games" in tabs.draw_access(tabs.access(inv, graph, written))
+    purposes = summary.summary(inv, graph, written["purposes"])
+    assert any("Games: web" in text for c in purposes.items for _, text in c.details)
+
+
+def test_the_networks_tab_follows_purposes():
+    inv, graph, _ = made()
+    written = {"purposes": {"web (Apps)": "Running the homelab"}}
+    page = tabs.draw_networks(tabs.networks(inv, graph, written))
+    assert f'--c:{every.COLOURS["Running the homelab"]}">web</span>' in page
+
+
+def test_the_counts_copy_does_not_keep_a_group_the_owner_named():
+    inv, graph, _ = made()
+    model_ = summary.summary(inv, graph, {"web": "Zebra things"})
+    redact.counts(model_, "summary")
+    said = redact.model_text(model_) + str([(i.chips, i.details) for i in model_.walk()])
+    assert "Zebra" not in said and "Other: 3 services" in said

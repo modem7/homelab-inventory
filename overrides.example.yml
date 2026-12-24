@@ -1,0 +1,30 @@
+# Copy to inventory/overrides.yml in your homelab folder (--docs): what no API can report.
+# Names are matched without case. Use "host/container" or "storage:name" when a
+# name is shared. A name that is not in the inventory is an error.
+hosts:
+  - name: example-nas
+    role: storage
+links:
+  # from, to and kind are required; label is optional.
+  - from: storage:example-backups
+    to: example-nas
+    kind: stored-on
+# Containers or drawn machines (not Proxmox nodes or guests) to show in the diagram's Ingress column.
+overview: []
+hide: []
+# Expected to show up as unmatched: silenced, but still drawn once something links to it.
+ignore: []
+# Traefik middlewares that ask for a login, such as a chain that holds forward auth.
+auth_middlewares: []
+# Summary tab: apps that ask for their own sign-in (or sit behind a gate elsewhere, such as
+# Cloudflare Access). No API here can see that, so check an app before you list it.
+own_login: []
+# Summary tab: apps that anyone may read without signing in, on purpose.
+public: []
+# Correct the group an app is listed under (Summary, Access and Every app tabs, and its colour
+# on Networks).
+# Any group name will do. "name (Host)" picks one host's app.
+purposes: {}
+  # example-app: Home and everyday tools
+# Only needed when more than one Docker host runs a traefik image.
+# traefik_host: example-docker

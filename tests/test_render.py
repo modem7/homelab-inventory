@@ -1,0 +1,109 @@
+import json
+import os
+import subprocess
+import sys
+
+from sample import inventory
+
+from homelab_inventory import build, store
+
+
+def checkout(tmp_path, overrides=""):
+    (tmp_path / "inventory").mkdir()
+    (tmp_path / "inventory/config.yml").write_text("public_names: {}\n")
+    (tmp_path / "inventory/overrides.yml").write_text(overrides)
+    store.save(tmp_path / "generated/inventory.json", inventory())
+    return tmp_path
+
+
+def read_all(docs):
+    return {p.name: p.read_text() for p in (docs / "generated").iterdir() if p.is_file()}
+
+
+def test_render_writes_links_and_pages_and_is_stable(tmp_path):
+    docs = checkout(tmp_path)
+    assert build.render(docs) == ([], [])
+    first = read_all(docs)
+    assert json.loads(first["inventory.json"])["links"]
+    build.render(docs)
+    assert read_all(docs) == first
+
+
+def test_override_problems(tmp_path):
+    docs = checkout(tmp_path, "hide: [nothing]\n")
+    errors, _ = build.render(docs)
+    assert errors == ["hide: nothing is not in the inventory"]
+    assert (docs / "generated/README.md").exists()
+
+
+def test_override_problem_is_only_a_warning_while_a_source_is_down(tmp_path):
+    docs = checkout(tmp_path, "hide: [nothing]\n")
+    saved = store.load(docs / "generated/inventory.json")
+    saved["sources"]["unifi"] = {"status": "stale", "read": "T0", "error": "OSError"}
+    store.save(docs / "generated/inventory.json", saved)
+    assert build.render(docs) == ([], ["hide: nothing is not in the inventory"])
+
+
+def test_public_address_in_overrides_reaches_no_output(tmp_path):
+    docs = checkout(
+        tmp_path,
+        "hosts: [{name: cloud, role: 'at 9.9.9.9'}]\n"
+        "links: [{from: cloud, to: apps, kind: sync, label: 9.9.9.9}]\n",
+    )
+    _, warnings = build.render(docs)
+    assert warnings
+    assert not any("9.9.9.9" in text for text in read_all(docs).values())
+
+
+def test_render_without_an_inventory_says_so(tmp_path):
+    errors, _ = build.render(tmp_path)
+    assert "run collect first" in errors[0]
+
+
+def test_bad_overrides_file_still_rewrites_the_pages(tmp_path):
+    docs = checkout(tmp_path, "hide: oops\n")
+    errors, _ = build.render(docs)
+    assert errors == ["overrides.yml: hide must be a list"]
+    assert (docs / "generated/README.md").exists()
+
+
+def test_pages_do_not_depend_on_hash_order(tmp_path):
+    docs = checkout(tmp_path)
+    code = "import sys, pathlib; from homelab_inventory import build; "
+    code += "build.render(pathlib.Path(sys.argv[1]))"
+    seen = []
+    for seed in ("1", "2"):
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        subprocess.run([sys.executable, "-c", code, str(docs)], env=env, check=True)
+        seen.append(read_all(docs))
+    assert seen[0] == seen[1]
+
+
+def test_render_writes_the_diagram_and_links_it(tmp_path):
+    docs = checkout(tmp_path)
+    assert build.render(docs) == ([], [])
+    # The embed depends on whether Chromium took screenshots; the link is always there.
+    assert "](diagram.svg)" in (docs / "generated/README.md").read_text()
+    assert (docs / "generated/diagram.html").exists()
+
+
+def test_the_readme_shows_the_screenshots_when_they_exist(tmp_path):
+    docs = checkout(tmp_path)
+    build.render(docs)
+    for name in ("share-summary.png", "share-every.png"):
+        (docs / "generated/share").mkdir(parents=True, exist_ok=True)
+        (docs / "generated/share" / name).write_bytes(b"png")
+    build.render(docs)
+    readme = (docs / "generated/README.md").read_text()
+    assert "![Summary](share/share-summary.png)" in readme
+    assert "![Every app](share/share-every.png)" in readme
+    assert "![Homelab diagram]" not in readme
+    assert "[diagram.svg](diagram.svg)" in readme
+
+
+def test_without_node_the_pages_are_still_written(tmp_path, monkeypatch):
+    docs = checkout(tmp_path)
+    monkeypatch.setenv("HOMELAB_INVENTORY_NODE", str(tmp_path / "nowhere"))
+    errors, _ = build.render(docs)
+    assert errors[0].startswith("diagram not written")
+    assert (docs / "generated/README.md").exists()
