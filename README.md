@@ -175,3 +175,8 @@ uv sync && uv run pytest && uv run ruff check .
 `tests/test_leak_guard.py` fails on any tracked file that holds a public address, MAC or
 domain not made for examples. The rules and the exceptions are in `tests/leak_guard.py`.
 Binary files fail too, because they cannot be checked.
+
+A bare name with one of these endings is not seen, because file names and code use them:
+`.at`, `.id`, `.is`, `.sh`, `.md`, `.py`, `.to`, `.group`, `.network`, `.one`, `.top`, `.host`,
+`.page`, `.link`, `.name`, `.jobs`, `.direct`, `.health`, `.place`, `.run`, `.box`, `.click`,
+`.domains`. Nor is any ending that is not in the list in `tests/leak_guard.py`.

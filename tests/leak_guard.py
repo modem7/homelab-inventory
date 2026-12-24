@@ -1,13 +1,19 @@
 """The rules for what may be committed: only addresses, MACs and domains made for examples.
 
-- MACs: only the documentation block 00:00:5E:00:53:00/24, also inside a link-local address.
-- IP addresses: a public one must be in a documentation range.
+- MACs: only the documentation block 00:00:5E:00:53:00/24. Read with colons, dashes, Cisco
+  dots, bare (12 hex digits with at least one letter) and inside a link-local address.
+- IP addresses: a public one must be in a documentation range. IPv4-mapped IPv6 is read too.
 - Domains: only names made for examples and the services in SERVICES.
 
-A domain is a dotted word with one of the endings in TLDS, or anything after `://` or `@`.
+A domain is a dotted word with one of the endings in TLDS, or a dotted host after `://` or `@`.
+A single-label host, as in `http://name:port`, passes.
 Every file is read, lockfiles, SVG and HTML included. A file that is not UTF-8 text fails.
 The registry hosts in LOCKFILE_HOSTS are allowed in the two lockfiles and nowhere else.
-This cannot know machine names, or find a value that is encoded or split up.
+
+Not caught: machine names; endings not in TLDS (README.md names the common ones); an address
+written with dashes (93-184-216-34), regex-escaped, split up or encoded; a MAC made only of
+digits with no separators, or straight after a group like a UUID's; a MAC inside a ULA
+address (EUI-64).
 """
 
 import ipaddress
@@ -29,17 +35,34 @@ IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)")
 IPV6 = re.compile(r"(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
 MAC = re.compile(r"(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Za-z])")
 DOTTED_MAC = re.compile(r"(?<![\w.])(?:[0-9A-Fa-f]{4}\.){2}[0-9A-Fa-f]{4}(?![\w.])")
-# Endings that make a dotted word a domain. Endings that are also file types or common
-# property names (py, sh, md, host, name, network, page, link) are left out.
+# Exactly 12 hex digits with a letter among them: longer hashes, numbers and the last group
+# of a UUID do not match.
+BARE_MAC = re.compile(
+    r"(?<![0-9A-Za-z])(?<![0-9A-Fa-f]{4}-)(?=[0-9]*[A-Fa-f])[0-9A-Fa-f]{12}(?![0-9A-Za-z])"
+)
+# Endings that make a dotted word a domain. Left out because file names and code use them:
+# at id is sh md py to group network one top host page link name jobs direct health place
+# run box click domains.
 TLDS = (
     "com|net|org|io|uk|dev|app|me|co|de|us|info|xyz|cloud|tv|test|example|invalid|home|lan|"
     "local|localdomain|internal|arpa|biz|online|site|tech|email|ai|eu|fr|nl|ie|au|ca|nz|ch|"
-    "se|no|es|gg|cc|ws|live|club|shop|store|blog|wiki|zone|space|world|life|work"
+    "se|no|es|gg|cc|ws|live|club|shop|store|blog|wiki|zone|space|world|life|work|house|"
+    "family|systems|services|ninja|pro|it|be|pl|dk|fi|cz|ru|cn|jp|kr|in|br|mx|za|pt|gr|hu|ro|"
+    "sk|si|hr|lt|lv|ee|bg|ua|tr|il|ar|cl|pe|ph|my|sg|hk|tw|th|vn|im|so|ly|st|am|fm|ms|ps|pm|"
+    "gl|la|li|lu|mc|media|solutions|technology|digital|software|company|studio|design|agency|"
+    "photos|photography|garden|farm|kitchen|cafe|rocks|guru|expert|today|news|tools|guide|"
+    "press|plus|best|fun|games|art|bio|eco|green|blue|red|pink|black|moe|gay|wtf|rip|uno|icu|"
+    "buzz|cam|win|bid|vip|men|mom|dad|pizza|beer|wine|coffee|sbs|cfd|bar|pub|coop|museum|"
+    "aero|mobi|tel|asia|cat|post|travel|xxx|gov|edu|mil|int|london|scot|wales|cymru|nyc|"
+    "berlin|paris|amsterdam|support|center|care|earth|city|land|estate|casa|homes|cottage|"
+    "villa|lodge|lab|fyi|gmbh|ink|pics|tips|social|chat|codes|computer|energy|exchange|"
+    "foundation|haus|institute|limited|ltd|management|marketing|party|review|science|stream|"
+    "trade|date|faith|racing|download|loan|accountant|cricket|corp|intranet|private"
 )
-DOMAIN = re.compile(rf"(?<![\w.-])(?:[\w-]+\.)+(?:{TLDS})(?![\w-])", re.IGNORECASE)
+DOMAIN = re.compile(rf"(?<![\w-])(?:[\w-]+\.)+(?:{TLDS})(?![A-Za-z0-9])", re.IGNORECASE)
 # A host in a URL or an email address is a domain whatever its ending is.
 HOST = re.compile(
-    r"(?:://(?:[^/@\s\"'<>]*@)?|[\w.+-]+@)((?:[\w-]+\.)+[A-Za-z]{2,})(?![\w-])"
+    r"(?:://(?:[^/@\s\"'<>]*@)?|[\w.+-]+@)((?:[\w-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9])"
 )
 # Runs that may hold an IPv6 address, and the group a public or link-local one starts with.
 HEX_RUN = re.compile(r"[0-9A-Fa-f:]{3,}")
@@ -120,6 +143,10 @@ EXCEPTIONS: dict[str, set[str]] = {
     "someone.github.io": {"tests/test_diagram_model.py"},
     "nas.acme.biz": {_DEMO},
     "nas.local": {"tests/test_diagram_views.py"},
+    # Cloudflare's tunnel suffix, and two more names that are only code or a lockfile key.
+    "cfargotunnel.com": {"src/homelab_inventory/link.py"},
+    "package.dev": {"uv.lock"},
+    "self.app": {"src/homelab_inventory/diagram/model.py"},
     "views.lan": {"src/homelab_inventory/diagram/tabs.py"},
 }
 
@@ -181,6 +208,12 @@ def _values(text: str):
         if address and _public(address):
             yield "public IPv4 address", found
     for run in HEX_RUN.findall(text):
+        # "ipv6:::ffff:..." leaves the label's last digit on the run.
+        whole = re.sub(r"^[0-9A-Fa-f]:(?=::)", "", run)
+        mapped = getattr(_address(whole), "ipv4_mapped", None)
+        if mapped and _public(mapped):
+            yield "public IPv4-mapped address", whole
+            continue
         start = FIRST_GROUP.search(run)
         if not start:
             continue
@@ -195,7 +228,7 @@ def _values(text: str):
             yield "public IPv6 address", found
         elif mac and not mac.startswith(MAC_BLOCK):
             yield "MAC inside an IPv6 address", found
-    for found in MAC.findall(text) + DOTTED_MAC.findall(text):
+    for found in MAC.findall(text) + DOTTED_MAC.findall(text) + BARE_MAC.findall(text):
         if not re.sub(r"[^0-9a-f]", "", found.lower()).startswith(MAC_BLOCK):
             yield "MAC address", found
     for found in {*DOMAIN.findall(text), *HOST.findall(text)}:
@@ -256,6 +289,17 @@ def scan(root: Path) -> list[Finding]:
                 for kind, value in _values(line)
                 if not _allowed(value, name)
             ]
+    return out
+
+
+def stale(root: Path, exceptions: dict[str, set[str]]) -> list[tuple[str, str]]:
+    """The exceptions that no longer match a whole value in their file."""
+    out = []
+    for value, names in exceptions.items():
+        for name in sorted(names):
+            text = _read(root / name) if (root / name).is_file() else None
+            if value not in {found.lower() for _, found in _values(f"{name}\n{text or ''}")}:
+                out.append((value, name))
     return out
 
 

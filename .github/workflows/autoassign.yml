@@ -22,7 +22,10 @@ jobs:
             assignees: modem7
 
   auto-assign-pr:
-    if: github.event_name == 'pull_request' && github.actor != 'renovate[bot]'
+    # A fork's token cannot assign, so the job would only fail.
+    if: >-
+      github.event_name == 'pull_request' && github.actor != 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

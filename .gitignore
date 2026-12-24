@@ -153,5 +153,6 @@ Cargo.lock
 # ========================
 # Real settings and output, and the demo folder.
 config.yml
+!.github/ISSUE_TEMPLATE/config.yml
 inventory.json
 demo-homelab/

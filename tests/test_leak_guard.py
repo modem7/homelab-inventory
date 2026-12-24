@@ -17,6 +17,12 @@ EUI64 = "fe80::" + ":".join(("3e22", "fbff", "fe12", "3456"))
 DOMAIN = ".".join(("nas", "somewhere", "co", "uk"))
 URL = "https://" + ".".join(("host", "somewhere", "gmbh"))
 EMAIL = "someone@" + ".".join(("somewhere", "pizza"))
+BASE = ".".join(("somewhere", "com"))
+BARE_MAC = REAL_MAC.replace(":", "")
+# PUBLIC_V4 as an IPv4-mapped address written in hex.
+MAPPED = "::" + ":".join(("ffff", "5db8", "d822"))
+MAPPED_LONG = "0:0:0:0:0:" + MAPPED[2:]
+ENDINGS = ("house", "family", "systems", "services", "ninja", "pro", "it", "be", "pl", "dk", "fi")
 
 PLANTED = {
     "ipv4": PUBLIC_V4,
@@ -29,6 +35,19 @@ PLANTED = {
     "domain": DOMAIN,
     "url": URL,
     "email": EMAIL,
+    "wildcard": "*." + BASE,
+    "leading-dot": "." + BASE,
+    "after-a-variable": "${SUB}." + BASE,
+    "dash-after": BASE + "-cert",
+    "underscore-after": BASE + "_x",
+    "url-underscore-after": URL + "_x",
+    "mac-bare": BARE_MAC,
+    "mac-bare-upper": "id=" + BARE_MAC.upper(),
+    "mac-bare-after-a-dash": "host-" + BARE_MAC,
+    "mapped": MAPPED,
+    "mapped-long": MAPPED_LONG,
+    "mapped-prefixed": "ipv6:" + MAPPED,
+    **{"ending-" + e: ".".join(("nas", "somewhere", e)) for e in ENDINGS},
 }
 FILES = (
     "uv.lock",
@@ -87,7 +106,10 @@ def test_values_for_examples_pass(tmp_path):
         "192.0.2.7 198.51.100.7 203.0.113.7 2001:db8::7 00:00:5E:00:53:2a 10.0.0.1\n"
         "192.168.1.1 172.16.0.1 100.64.0.1 127.0.0.1 0.0.0.0 255.255.255.0 224.0.0.251\n"
         "fe80::1 ::1 12:34:56 a.example.com b.example.net c.example.org d.test e.example\n"
-        "https://github.com/modem7 x.py y.sh v1.2.3 image:tag@sha256:0\n",
+        "https://github.com/modem7 x.py y.sh v1.2.3 image:tag@sha256:0\n"
+        "*.example.com .example.net ${SUB}.example.org example.com-cert example.test_x\n"
+        "00005e00532a 202601150300 0123456789abcdef0123456789abcdef01234567\n"
+        "550e8400-e29b-41d4-a716-a1b2c3d4e5f6 ::ffff:c000:207 2001:db8::ffff:5db8:d822\n",
     )
     assert found(tmp_path) == set()
 
@@ -157,6 +179,7 @@ def test_the_repo_is_scanned():
         "docs/how-images-are-made.html",
         "tests/leak_guard.py",
         "tests/test_leak_guard.py",
+        ".github/ISSUE_TEMPLATE/config.yml",
     }
 
 
@@ -165,11 +188,18 @@ def test_the_repo_holds_only_values_for_examples():
 
 
 def test_every_exception_is_still_needed():
-    stale = [
-        (value, name)
-        for value, names in leak_guard.EXCEPTIONS.items()
-        for name in sorted(names)
-        if not (leak_guard.ROOT / name).is_file()
-        or value not in (leak_guard.ROOT / name).read_text(encoding="utf-8").lower()
-    ]
-    assert stale == []
+    assert leak_guard.stale(leak_guard.ROOT, leak_guard.EXCEPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        (".".join(("1", "2", "3", "4")), ".".join(("11", "2", "3", "4"))),
+        (BASE, "nas." + BASE),
+    ],
+)
+def test_an_exception_inside_a_longer_value_is_stale(tmp_path, value, text):
+    plant(tmp_path, "file.txt", text + "\n")
+    assert leak_guard.stale(tmp_path, {value: {"file.txt"}}) == [(value, "file.txt")]
+    plant(tmp_path, "file.txt", value + "\n")
+    assert leak_guard.stale(tmp_path, {value: {"file.txt"}}) == []
