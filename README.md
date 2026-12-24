@@ -32,6 +32,10 @@ with a warning that the pictures were not. To have them, install it and run the 
 npx --prefix node playwright-core install chromium
 ```
 
+On Linux, if Chromium still does not start, install its system libraries too, with
+`npx --prefix node playwright-core install-deps chromium` (it uses the system package manager,
+so it needs root).
+
 `--out` must be a new or empty folder, or an earlier demo whose settings and inventory are
 unchanged. A rerun overwrites the generated pages. Without Node, only the Markdown pages are
 written.
