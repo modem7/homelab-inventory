@@ -1,14 +1,18 @@
+import json
 import re
+import subprocess
 
 import pytest
-from sample import empty_overrides, inventory
+from sample import container, empty_overrides, inventory
 
-from homelab_inventory.diagram import every, model, redact, summary, tabs
+from homelab_inventory import demo
+from homelab_inventory import records as r
+from homelab_inventory.diagram import every, layout, model, redact, summary, tabs
 from homelab_inventory.link import link
 
 
-def made(**written):
-    inv = inventory()
+def made(inv=None, **written):
+    inv = inv or inventory()
     graph = model.shown(link(inv["records"], empty_overrides()))
     return inv, graph, every.every(inv, graph, written)
 
@@ -147,3 +151,81 @@ def test_the_counts_copy_does_not_keep_a_group_the_owner_named():
     redact.counts(model_, "summary")
     said = redact.model_text(model_) + str([(i.chips, i.details) for i in model_.walk()])
     assert "Zebra" not in said and "Other: 3 services" in said
+
+
+def server_of(m, label):
+    return next(i for i in m.items if i.id.startswith("e-box:server") and i.label == label)
+
+
+def test_a_physical_server_is_not_called_a_virtual_machine():
+    _, _, m = made()
+    assert server_of(m, "Edge").caption == "physical server"
+    assert "virtual machine" not in every.draw(m).split("<h2>Edge</h2>")[1].split("</p>")[0]
+
+
+def test_a_physical_server_still_gets_the_one_copy_warning(monkeypatch):
+    # Only items with a caption are flagged.
+    monkeypatch.setattr(every._Backups, "left_out", lambda self: [("Edge", ["vault"])])
+    _, _, m = made()
+    edge = server_of(m, "Edge")
+    assert (edge.tone, edge.note) == ("warn", "Only backed up to vault")
+
+
+def test_a_guest_whose_node_is_unknown_is_still_a_virtual_machine():
+    _, _, m = made(inventory(
+        r.Guest("proxmox", "lone", "vm", vmid=200, node="elsewhere"),
+        r.Host("dockhand", "lone", "docker-host"),
+        container("lone", "web"),
+    ))  # fmt: skip
+    assert server_of(m, "Lone").caption == "1 virtual machine"
+
+
+@pytest.mark.parametrize(("vmids", "said"), [((101,), "1 virtual machine"),
+                                             ((101, 102), "2 virtual machines")])
+def test_machines_without_containers_are_counted_in_good_english(vmids, said):
+    inv = inventory()
+    inv["records"]["guest"] = [g for g in inv["records"]["guest"] if g["vmid"] in (100, *vmids)]
+    _, _, m = made(inv)
+    rest = next(i for i in m.walk() if i.label == "Machines without containers")
+    assert rest.caption == said
+
+
+# Where the words on the Access tab's lines sit, and the front door boxes they can hide behind.
+PROBE = """
+const {chromium} = require(process.argv[1]);
+(async () => {
+  let browser;
+  try { browser = await chromium.launch(); } catch { process.exit(77); }
+  try {
+    const found = {};
+    for (const width of [800, 1280, 1600, 2400]) {
+      const page = await browser.newPage({viewport: {width, height: 1000}});
+      await page.goto(process.argv[2]);
+      await page.click('[data-view="access"]');
+      found[width] = await page.evaluate(() => {
+        const pane = document.querySelector('[data-pane="access"]');
+        const rect = (e) => e.getBoundingClientRect();
+        const label = rect([...pane.querySelectorAll("text.e-lab")]
+          .find((t) => t.textContent === "skips the front door"));
+        return [...pane.querySelectorAll(".e-node, .e-server")].map(rect).filter((b) =>
+          label.left < b.right && label.right > b.left
+          && label.top < b.bottom - 2 && label.bottom - 3 > b.top).length;
+      });
+      await page.close();
+    }
+    console.log(JSON.stringify(found));
+  } finally { await browser.close(); }
+})();
+"""
+
+
+def test_no_box_hides_the_words_on_the_line_that_skips_the_front_door(tmp_path):
+    assert demo.create(tmp_path)[0] == []
+    page = (tmp_path / "generated/diagram.html").as_uri()
+    library = str(layout.node_dir() / "node_modules/playwright-core")
+    done = subprocess.run(["node", "-e", PROBE, library, page], capture_output=True,
+                          text=True, timeout=120, check=False)  # fmt: skip
+    if done.returncode == 77:
+        pytest.skip("Chromium is not installed")
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {"800": 0, "1280": 0, "1600": 0, "2400": 0}

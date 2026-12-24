@@ -115,6 +115,10 @@ def _parents(records, published) -> dict[str, str]:
     return flat
 
 
+def _machines(n: int) -> str:
+    return f"{n} virtual machine{'s' if n != 1 else ''}"
+
+
 def every(inventory, graph, written, share=None) -> Model:
     """`graph` is as drawn (`shown`). `share` is not needed: redaction runs on the model."""
     g, records = graph, inventory["records"]
@@ -239,7 +243,9 @@ def every(inventory, graph, written, share=None) -> Model:
         server = add(None, top.label, about="separate server" if loose else "home server")
         server.id = f"e-box:server{len(out.items)}"
         guests = top.children if not loose else [top]
-        server.caption = f"{len(guests)} virtual machine{'s' if len(guests) != 1 else ''}"
+        # A guest whose node is not drawn is on its own too, but it is still virtual.
+        physical = loose and top.about != "virtual guest"
+        server.caption = "physical server" if physical else _machines(len(guests))
         plain, withs = [], []
         for guest in guests:
             (withs if by_host.get(guest.label.casefold()) else plain).append(guest)
@@ -248,7 +254,7 @@ def every(inventory, graph, written, share=None) -> Model:
             machine(server, guest)
         if plain and not loose:
             rest = add(server, "Machines without containers", fixed=True)
-            rest.caption = f"{len(plain)} virtual machines"
+            rest.caption = _machines(len(plain))
             off = [p.label for p in plain if p.dim]
             rest.note = f"off: {_and(off)}" if off else ""
             for p in plain:

@@ -207,8 +207,16 @@
         pts = [[sx, y], [ex, y], [ex, b.t]];
         at = [left ? ex + 4 : sx + 6, y];
       } else if (how === "side") {
-        pts = [[a.r, a.y], [b.x + to.off, a.y], [b.x + to.off, b.t]];
-        at = [(a.r + b.x) / 2, a.y];
+        const ex = b.x + to.off;
+        if (ex > a.r + 140) {
+          pts = [[a.r, a.y], [ex, a.y], [ex, b.t]];
+          at = [(a.r + b.x) / 2, a.y];
+        } else {
+          // A target under the front doors: go round them, so neither line nor words hide.
+          const sx = a.r + 120, bus = rect(sheet.querySelector(".t-servers")).t - 10;
+          pts = [[a.r, a.y], [sx, a.y], [sx, bus], [ex, bus], [ex, b.t]];
+          at = [a.r, a.y];
+        }
       } else if (b.t > a.b + 10) {
         const sx = Math.min(a.r - 10, Math.max(a.l + 10, a.x + from.off));
         const ex = Math.min(b.r - 10, Math.max(b.l + 10, b.x + to.off));
