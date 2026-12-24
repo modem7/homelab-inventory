@@ -1,0 +1,81 @@
+name: Pages
+
+# Publishes the demo's diagram and two pictures of it. Invented data only: no secrets.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    # A private repository has no Pages site, so there is nothing to build for.
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          npm ci --prefix node --omit=dev --ignore-scripts
+          uv sync --locked
+          node/node_modules/.bin/playwright-core install --with-deps chromium
+
+      - name: Demo
+        run: uv run --locked homelab-inventory demo --out "$RUNNER_TEMP/demo"
+
+      # A missing picture only warns in `demo`, so look for the files. Only these are published.
+      - name: Stage the site
+        run: |
+          from="$RUNNER_TEMP/demo/generated"
+          site="$RUNNER_TEMP/site"
+          for file in diagram.html share/share-summary.png share/share-every.png; do
+            test -s "$from/$file" || { echo "demo did not write $file"; exit 1; }
+          done
+          mkdir "$site"
+          cp "$from/diagram.html" "$site/index.html"
+          cp "$from/share/share-summary.png" "$site/summary.png"
+          cp "$from/share/share-every.png" "$site/every.png"
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

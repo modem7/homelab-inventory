@@ -143,6 +143,8 @@ EXCEPTIONS: dict[str, set[str]] = {
     "someone.github.io": {"tests/test_diagram_model.py"},
     "nas.acme.biz": {_DEMO},
     "nas.local": {"tests/test_diagram_views.py"},
+    # The Pages site that .github/workflows/pages.yml publishes.
+    "modem7.github.io": {"README.md", "tests/test_pages_site.py"},
     # Cloudflare's tunnel suffix, and two more names that are only code or a lockfile key.
     "cfargotunnel.com": {"src/homelab_inventory/link.py"},
     "package.dev": {"uv.lock"},

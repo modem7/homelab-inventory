@@ -1,17 +1,23 @@
 # homelab-inventory
 
-Reads Proxmox, Dockhand, UniFi, Traefik and Cloudflare, links what they report,
-and writes `generated/inventory.json`, Markdown pages and a diagram.
-Run it on demand from a trusted machine. The commands below run from the root of this
-repo. Your settings and the output live in a separate folder of your own, shown here as
-`~/homelab` and passed as `--docs`.
+A command line tool that reads Proxmox, Dockhand or a Docker socket proxy, UniFi, Traefik and
+Cloudflare, links what they report, and writes Markdown pages and diagrams of the homelab.
+Run it on demand from a trusted machine: there is no server to keep running.
+
+**[Live demo](https://modem7.github.io/homelab-inventory/)** of an invented homelab.
+
+![The Summary tab of the demo: the homelab in five boxes, with what needs a look](https://modem7.github.io/homelab-inventory/summary.png)
+
+![The Every app tab of the demo: each app on the server it runs on](https://modem7.github.io/homelab-inventory/every.png)
 
 ## Demo
 
-An invented homelab: no credentials and no homelab needed, and it contacts no service.
-From a checkout, with `uv` and Node 26:
+An invented homelab: no credentials and no homelab needed, and the demo contacts no service.
+You need git, `uv` and Node 26.
 
 ```bash
+git clone https://github.com/modem7/homelab-inventory
+cd homelab-inventory
 npm ci --prefix node --omit=dev --ignore-scripts
 uv run homelab-inventory demo --out demo-homelab
 ```
@@ -19,11 +25,22 @@ uv run homelab-inventory demo --out demo-homelab
 Open `demo-homelab/generated/diagram.html`. The Markdown pages sit beside it and the share
 copies are in `generated/share/`. Every name and address in it is made up.
 
+Chromium is only needed for screenshots. Without it the pages and diagram are still written,
+with a warning that the pictures were not. To have them, install it and run the demo again:
+
+```bash
+npx --prefix node playwright-core install chromium
+```
+
 `--out` must be a new or empty folder, or an earlier demo whose settings and inventory are
-unchanged. A rerun overwrites the generated pages. Screenshots are also taken if Chromium is installed (see
-[Share copies](#share-copies)); without Node, only the Markdown pages are written.
+unchanged. A rerun overwrites the generated pages. Without Node, only the Markdown pages are
+written.
 
 ## Setup
+
+The commands below run from the root of this repo. Your settings and the output live in a
+separate folder of your own, shown here as `~/homelab` and passed as `--docs`.
+
 
 1. Create `~/homelab/inventory/config.yml`; `config.example.yml` shows the options.
 2. Copy `.env.example` to `.env` in this repo and fill it in. Never commit it.
@@ -84,6 +101,33 @@ from `render`, that there is no saved inventory yet. `render` and `run` also exi
 are still written. `share` exits 1 and writes nothing if it finds a removed value
 in its output, the overrides are bad or match nothing, there is no inventory,
 `--out` is inside `generated/` or Node fails.
+
+## Limits
+
+- Written for Linux. CI runs on Ubuntu only; macOS and Windows are not checked there.
+- The tests and CI use invented data and faked API replies. They do not check any collector
+  against a live service, and no minimum version of those services is stated.
+- Backups are what is scheduled, not verified: nothing checks that a backup ran or restores.
+- It cannot see a sign-in inside an app, or a gate such as Cloudflare Access (see
+  [Overrides](#overrides)).
+- No image is published, and CI does not build the `Dockerfile`.
+
+## How it differs from Labdex and Scanopy
+
+Checked in each project's own repository on 24 December 2026. Both may have changed since.
+
+- **This tool**: command line, run on demand. Reads the Proxmox, Dockhand or Docker socket
+  proxy, UniFi, Traefik and Cloudflare APIs, and writes Markdown pages and diagrams. There is
+  no server to keep running.
+- **[Labdex](https://github.com/darknesshyper/labdex)** (MIT): a web app that runs scheduled
+  scans over read-only service APIs and SSH. Proxmox, Docker and Traefik are among its
+  sources; no UniFi or Cloudflare source was seen. Outputs include a web inventory and
+  topology, runbooks, Markdown, HTML, SVG, PNG and drawio. It is very new: its first release
+  was in December 2026.
+- **[Scanopy](https://github.com/scanopy/scanopy)** (AGPL-3.0 community edition, and a
+  commercial one): a server with a scanning daemon. Proxmox (beta), Docker and UniFi are among
+  its integrations; no Traefik or Cloudflare API integration is listed. Outputs include
+  topology views, a REST API, and CSV and image exports.
 
 ## Diagram
 
