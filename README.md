@@ -202,11 +202,27 @@ own.
 The Summary tab works out what each app is for from its name and image; `purposes:` corrects
 a group on that tab, on Access and on Every app (and its colour on Networks), and an app it cannot place is listed under
 "Other". The tabs group by themselves under slightly different headings; a group you name is
-shown as you wrote it on each. It cannot see a sign-in inside an
+shown as you wrote it on each tab that names groups. It cannot see a sign-in inside an
 app or a gate such as Cloudflare Access, so list those under `own_login:` once you have checked
 them. List apps that are open for reading on purpose under `public:`; they show as "Public,
 read-only" and are not flagged. A name under any of the three that matches no app does nothing. Backups are what is scheduled,
 not verified.
+
+`groups:` in `inventory/overrides.yml` adds your own groups to those tabs:
+
+```yaml
+groups:
+  - name: Board games       # required
+    colour: "#8f76c4"       # optional, "#rrggbb" in quotes; without it, the "Other" grey
+    words: [chess, mahjong] # required
+```
+
+An app belongs to a group when its name holds one of the words; the Summary tab looks at
+the image name too. Case, spaces and punctuation are ignored. `purposes:` for an app comes
+first, then your groups in the order listed, then the built-in words. A group with the
+exact name of a built-in one adds words to it (the built-in groups differ a little between
+tabs), and `colour` then replaces its colour. `share.html` shows your group names, cleaned
+like other text; the counts-only copy counts them as "Other".
 
 `inventory/overrides.yml` adds what no API can report: hosts, links, records to
 hide, and records to show in the diagram's Ingress column (`overview:`, for a

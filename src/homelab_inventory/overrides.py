@@ -1,5 +1,6 @@
 """Hand-written facts from inventory/overrides.yml, checked and sanitised."""
 
+import re
 from pathlib import Path
 
 import yaml
@@ -9,12 +10,31 @@ from .sanitise import sanitise
 KEYS = {"hosts": list, "links": list, "overview": list, "hide": list,
         "ignore": list, "auth_middlewares": list, "traefik_host": str,
         "purposes": dict, "own_login": list,
-        "public": list}
+        "public": list, "groups": list}
 REQUIRED = {"hosts": ("name",), "links": ("from", "to", "kind")}
 
 
 class OverrideError(Exception):
     pass
+
+
+def _check_group(row) -> None:
+    name = row.get("name") if isinstance(row, dict) else None
+    if not isinstance(name, str) or not name.strip():
+        raise OverrideError("overrides.yml: every groups entry needs a name")
+    about = f"overrides.yml: group {name!r}"
+    for key in row:
+        if key not in ("name", "colour", "words"):
+            raise OverrideError(f"{about}: unknown key {key!r}")
+    words = row.get("words")
+    # A word with no letter or digit would match every app.
+    if not isinstance(words, list) or not words or not all(
+        isinstance(w, str) and any(c.isalnum() for c in w) for w in words
+    ):
+        raise OverrideError(f"{about} needs words: a list of text")
+    colour = row.get("colour", "#000000")
+    if not isinstance(colour, str) or not re.fullmatch("#[0-9a-fA-F]{6}", colour):
+        raise OverrideError(f'{about}: colour must be "#rrggbb", in quotes')
 
 
 def empty() -> dict:
@@ -54,6 +74,8 @@ def load(path: Path, public_names=None, private=()) -> tuple[dict, list[str]]:
             raise OverrideError(f"overrides.yml: {key} entries must be names")
     if any(not isinstance(t, str) or not t for pair in out["purposes"].items() for t in pair):
         raise OverrideError("overrides.yml: purposes maps an app name to a group name")
+    for row in out["groups"]:
+        _check_group(row)
     clean, unnamed = sanitise(out, public_names or {}, private)
     warnings = []
     if unnamed:

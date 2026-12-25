@@ -197,8 +197,10 @@ def _machine(item, plain=False) -> str:
 
 def networks(inventory, graph, written=None) -> Model:
     purposes = (written or {}).get("purposes", {})
-    model = views.networks(inventory, graph, lambda name, label: every.group(name, purposes,
-                                                                          label)[1])
+    groups = (written or {}).get("groups", [])
+    model = views.networks(
+        inventory, graph, lambda name, label: every.group(name, purposes, label, groups)[1]
+    )
     front = next((i for i in model.items if i.focal), None)
     inside = {h.id: {h.id, *(c.id for c in h.children)} for h in model.items}
     reached = [h for h in model.items if h is not front
@@ -270,7 +272,8 @@ def access(inventory, graph, written, share=None) -> Model:
         for kid in level.children:
             purposes = written.get("purposes", {})
             full = on_host(kid.label, graph.traefik_host)
-            kid.group = every.group(_bare(kid.label), purposes, full)[0]
+            groups = written.get("groups", [])
+            kid.group, kid.tone = every.group(_bare(kid.label), purposes, full, groups)
             kid.details.insert(0, ("Used for", kid.group))
     j = lambda a, b, kind, note="": _join(model, a, b, kind, note)  # noqa: E731
     v, c, t = (nodes[k] for k in ("visitors", "cloudflare", "traefik"))
@@ -306,11 +309,11 @@ def draw_access(model) -> str:
         for kid in level.children:
             by[kid.group].append(kid)
         body = ""
-        for name, colour in every.ordered(by):
+        for name, _ in every.ordered(by):
             if name in by:
                 fixed = " fixed" if name in every.OURS else ""
                 body += (f'<div class="e-cat"><div class="e-ch{fixed}">{escape(name)}</div>'
-                         + "".join(_pub(k, colour) for k in by[name]) + "</div>")
+                         + "".join(_pub(k) for k in by[name]) + "</div>")
         total = level.count or len(level.children)
         apps = f"{total} app{'s' if total != 1 else ''}"
         boxes += (f'<section class="e-server" data-node="{level.id}">'
@@ -323,7 +326,8 @@ def draw_access(model) -> str:
                   "addresses. Amber and red mark a place that needs a look.")
 
 
-def _pub(item, colour) -> str:
+def _pub(item) -> str:
+    colour = item.tone or every.OTHER[1]
     return (f'<div class="e-p"><span class="e-a e-pub box" role="button" tabindex="0" '
             f'data-id="{item.id}" style="--c:{colour}">{escape(item.label)}</span></div>')
 
