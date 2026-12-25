@@ -223,7 +223,8 @@
         const ex = Math.min(b.r - 10, Math.max(b.l + 10, b.x + to.off));
         const gap = b.t - a.b;
         const bus = gap > 70 ? a.b + 24 + from.i * 12 : a.b + gap / 2;
-        pts = Math.abs(sx - ex) < 2 ? [[sx, a.b], [ex, b.t]] : [[sx, a.b], [sx, bus], [ex, bus], [ex, b.t]];
+        // Nearly in line is one upright stroke: a slant of a fraction turns the arrowhead sideways.
+        pts = Math.abs(sx - ex) < 2 ? [[ex, a.b], [ex, b.t]] : [[sx, a.b], [sx, bus], [ex, bus], [ex, b.t]];
         at = [Math.min(sx, ex) + 4, bus];
       } else {
         pts = [[a.r, a.y], [b.l, b.y]];
