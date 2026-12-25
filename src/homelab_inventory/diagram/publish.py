@@ -111,14 +111,6 @@ def _overview(model) -> Model:
     return Model(items, edges, [], headings=(), hint=f"{hint}.")
 
 
-def alias(model, machines) -> None:
-    """Give every machine its alias by its whole name, before the cleaner can cut the name."""
-    for item in model.walk():
-        if not item.fixed:
-            found = machines.get(item.label.casefold()) or machines.get(item.label.lower())
-            item.label = found or item.label
-
-
 def not_aliases(models, machines) -> list[str]:
     """The labels that are neither our own words nor exactly one alias."""
     aliases = set(machines.values())

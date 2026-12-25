@@ -21,6 +21,26 @@ def checkout(tmp_path, overrides=""):
     return tmp_path / "docs", tmp_path / "out"
 
 
+# Names the cleaner would cut or replace: they look like an address, a port or a hostname.
+AWKWARD = ("cedar:2375", "Rack port 12", "00:00:5e:00:53:44", "2001:db8::44", "10.0.0.77",
+           "cedar.example.test", "8080:80", "birch 10.0.0.78", "elm.example.test:2375")  # fmt: skip
+
+
+def awkward(kind) -> list:
+    """Drawn machines with those names: Docker hosts or guests, each with containers."""
+    rows = [container(name, "thing") for name in AWKWARD]
+    for n, name in enumerate(AWKWARD):
+        if kind == "guest":
+            rows.append(r.Guest("proxmox", name, "vm", vmid=150 + n, node="pve1"))
+        else:  # drawn once something is published from it
+            rows += [r.Host("dockhand", name, "docker-host", addresses=[f"10.0.0.{100 + n}"]),
+                     container(name, "shown", ports=["8080->80/tcp"]),
+                     r.Route("traefik", "ingress", f"app{n}.example.test",
+                             [f"http://10.0.0.{100 + n}:8080"], via="traefik",
+                             entry="https")]  # fmt: skip
+    return rows
+
+
 def said(out):
     """The text of the share files, without the embedded font (base64 noise)."""
     texts = ""
@@ -440,3 +460,52 @@ def test_a_container_named_like_an_alias_does_not_stop_the_share(tmp_path, name)
     errors, _ = build.render(docs)
     assert errors == []
     assert write.share(docs, out, hide=["machine-names"]) == []
+
+
+@pytest.mark.parametrize("kind", ["docker", "guest", "storage"])
+@pytest.mark.parametrize("keep", [(), ("addresses", "public-names")])
+def test_no_part_of_a_hidden_machine_name_survives(tmp_path, kind, keep):
+    docs, out = checkout(tmp_path)
+    rows = awkward(kind) if kind != "storage" else [
+        row for n, name in enumerate(AWKWARD)
+        for row in (r.Storage("proxmox", name, "nfs", server="cellar.example.test"),
+                    r.Job("proxmox", f"job{n}", storage=name, schedule="sun 02:15", guests=[100]))
+    ]  # fmt: skip
+    store.save(docs / "generated/inventory.json", inventory(*rows))
+    assert write.share(docs, out, keep=keep, hide=["machine-names"]) == []
+    text = said(out).casefold()
+    for part in ("cedar", "rack", "birch", "elm", "53:44", "db8", "10.0.0.7", "[mac]", "[name]"):
+        assert not re.search(rf"(?<![a-z0-9]){re.escape(part)}", text), part
+
+
+@pytest.mark.parametrize("name, part", [("cedar:2375", "cedar"), ("Rack port 12", "rack"),
+                                        ("birch 10.0.0.78", "birch"),
+                                        ("elm.example.test:2375", "elm.example.test")])  # fmt: skip
+def test_the_leak_check_finds_a_part_of_a_hidden_name(name, part):
+    """As when the cleaner took the port off before the name was looked up."""
+    inv = inventory(container(name, "thing"))
+    rules = redact.rules(inv, link(inv["records"], empty_overrides()), hide=["machine-names"])
+    assert f"page: {part}" in redact.leaks({"page": f"on {part.capitalize()} now"}, inv, rules)
+
+
+def test_a_part_that_survives_stops_the_share(tmp_path, monkeypatch):
+    docs, out = checkout(tmp_path)
+    store.save(docs / "generated/inventory.json", inventory(*awkward("guest")))
+    monkeypatch.setattr(redact, "renamer", lambda rules: str)
+    problems = write.share(docs, out, hide=["machine-names"])
+    assert "share.html: cedar" in problems and "share.html: rack" in problems
+    assert not out.exists()
+
+
+def test_the_part_of_a_name_that_is_an_alias_is_not_given_to_another(tmp_path):
+    docs, out = checkout(tmp_path)
+    rows = [r.Guest("proxmox", "guest1:2375", "vm", vmid=150, node="pve1")]
+    store.save(docs / "generated/inventory.json", inventory(*rows))
+    assert write.share(docs, out, hide=["machine-names"]) == []
+
+
+def test_a_hidden_name_is_not_replaced_inside_a_longer_address():
+    rules = redact.Rules(machine_names=True, machines={"db8::44": "node1", "8080:80": "node2"})
+    clean = redact.cleaner(rules)
+    assert clean("at 2001:db8::44 now") == "at [address] now"
+    assert clean("on db8::44, 8080:80") == "on node1, node2"

@@ -82,6 +82,7 @@ def rules(inventory, graph, keep=(), hide=(), kind="") -> Rules:
         for machine in graph.machines.values():
             taken |= {machine.record["name"], *machine.record.get("aliases", [])}
         taken = {name.casefold() for name in taken}
+        taken |= {part for name in taken for part in _parts(name)}
         counts = {}
 
         def fresh(own):
@@ -112,6 +113,10 @@ def rules(inventory, graph, keep=(), hide=(), kind="") -> Rules:
             alias = fresh("storage")
             for name in (store.casefold(), store.lower()):
                 out.machines.setdefault(name, alias)
+        if out.addresses:  # what is left of "cedar:2375" still names the machine
+            for name, alias in list(out.machines.items()):
+                for part in _parts(name):
+                    out.machines.setdefault(part, alias)
     return out
 
 
@@ -139,6 +144,32 @@ def _split(value: str):
     return None
 
 
+def _address(match) -> str:
+    value = match.group(0)
+    if _is_ip(value):
+        return "[address]"
+    # "10.0.0.5:8080:80" looks like IPv6 to the pattern but still holds an address.
+    cleaned = IPV4.sub(lambda m: "[address]" if _is_ip(m.group(0)) else m.group(0), value)
+    found = None if cleaned != value else _split(value)
+    return cleaned if found is None else f"{found[0]}[address]{found[2]}"
+
+
+def _strip(text: str) -> str:
+    """The text without addresses and ports."""
+    text = MAC.sub("[mac]", text)
+    text = CIDR.sub(_address, text).replace(UNNAMED, "[address]")
+    return PORT.sub("", text)
+
+
+def _parts(name: str) -> list[str]:
+    """The words `_strip` leaves of a name that it cuts. A bare number names nothing."""
+    left = _strip(name)
+    if left == name:
+        return []
+    parts = (re.sub(r"^\W+|\W+$", "", p) for p in re.split(r"\[(?:mac|address)\]", left))
+    return [p for p in parts if any(c.isalpha() for c in p)]
+
+
 def _words(mapping):
     """One pattern that finds any key as a whole word, longest first."""
     keys = sorted(mapping, key=len, reverse=True)
@@ -164,28 +195,23 @@ def cleaner(r: Rules):
     """A function that cleans one piece of text."""
     names = _words(r.names) if r.public_names else None
     rename = renamer(r)
-    # A machine named like a hostname has to go before the public-name rules shorten it,
-    # but only as a whole name: never as part of a longer hostname or address.
-    dotted = [name for name in r.machines if "." in name] if r.machine_names else []
-    either = "|".join(map(re.escape, sorted(dotted, key=len, reverse=True)))
+    # A machine named like a hostname, an address or a port has to go before the rules below
+    # shorten it, but only as a whole name: never as part of a longer hostname or address.
+    hidden = r.machines if r.machine_names else ()
+    cut = [n for n in hidden if "." in n or (r.addresses and _strip(n) != n)]
+    either = "|".join(
+        rf"(?<!\w:){re.escape(name)}(?!:\w)" if ":" in name else re.escape(name)
+        for name in sorted(cut, key=len, reverse=True)
+    )
     whole = (
         re.compile(
             rf"(?<![\w-])(?<![\w-]\.)(?:{either})"  # "*." may come before
             r"(?![\w-]|\.\w)",
             re.IGNORECASE,
         )
-        if dotted
+        if cut
         else None
     )
-
-    def address(match):
-        value = match.group(0)
-        if _is_ip(value):
-            return "[address]"
-        # "10.0.0.5:8080:80" looks like IPv6 to the pattern but still holds an address.
-        cleaned = IPV4.sub(lambda m: "[address]" if _is_ip(m.group(0)) else m.group(0), value)
-        found = None if cleaned != value else _split(value)
-        return cleaned if found is None else f"{found[0]}[address]{found[2]}"
 
     def hostname(match):
         value = match.group(0).casefold()
@@ -202,9 +228,7 @@ def cleaner(r: Rules):
         if whole:
             text = whole.sub(lambda m: rename(m.group(0)), text)
         if r.addresses:
-            text = MAC.sub("[mac]", text)
-            text = CIDR.sub(address, text).replace(UNNAMED, "[address]")
-            text = PORT.sub("", text)
+            text = _strip(text)
         if r.public_names:
             # Whole hostnames first, so a deeper one keeps its own first label.
             text = HOSTNAME.sub(hostname, text)
