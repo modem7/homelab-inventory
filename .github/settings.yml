@@ -7,7 +7,6 @@ repository:
   description: "Builds an inventory of a homelab from its live APIs: documentation and diagrams"
   topics: homelab, inventory, python
 
-  private: true
   has_issues: true
   has_wiki: false
   has_downloads: true
