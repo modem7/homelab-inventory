@@ -175,14 +175,15 @@
       const [a, b] = ends(s);
       return a && b && s.dataset.kind.split(":")[1] !== "trunk" && b.t > a.b + 10;
     };
-    specs.forEach((s) => {
-      if (spread(s)) ["from", "to"].forEach((k) => { total[k][s.dataset[k]] = (total[k][s.dataset[k]] || 0) + 1; });
-    });
+    const shares = (s, k) => spread(s) && !(k === "from" && s.dataset.kind.split(":")[1] === "side");
+    specs.forEach((s) => ["from", "to"].forEach((k) => {
+      if (shares(s, k)) total[k][s.dataset[k]] = (total[k][s.dataset[k]] || 0) + 1;
+    }));
     specs.forEach((s) => {
       const [a, b] = ends(s);
       if (!a || !b) return;
       const nth = (k) => {
-        if (!spread(s)) return { i: 0, off: 0 };
+        if (!shares(s, k)) return { i: 0, off: 0 };
         const id = s.dataset[k], i = seen[k][id] || 0;
         seen[k][id] = i + 1;
         return { i, off: (i - (total[k][id] - 1) / 2) * 16 };
@@ -222,7 +223,8 @@
         const ex = Math.min(b.r - 10, Math.max(b.l + 10, b.x + to.off));
         const gap = b.t - a.b;
         const bus = gap > 70 ? a.b + 24 + from.i * 12 : a.b + gap / 2;
-        pts = Math.abs(sx - ex) < 2 ? [[sx, a.b], [ex, b.t]] : [[sx, a.b], [sx, bus], [ex, bus], [ex, b.t]];
+        // Nearly in line is one upright stroke: a slant of a fraction turns the arrowhead sideways.
+        pts = Math.abs(sx - ex) < 2 ? [[ex, a.b], [ex, b.t]] : [[sx, a.b], [sx, bus], [ex, bus], [ex, b.t]];
         at = [Math.min(sx, ex) + 4, bus];
       } else {
         pts = [[a.r, a.y], [b.l, b.y]];

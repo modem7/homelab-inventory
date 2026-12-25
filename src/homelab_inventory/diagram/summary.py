@@ -195,7 +195,8 @@ def _listed(label: str, names) -> bool:
 
 
 def summary(
-    inventory, graph, purposes, share=None, own_login=(), public=(), groups=()
+    inventory, graph, purposes, share=None, own_login=(), public=(), groups=(),
+    backup_places=(),
 ) -> Model:
     records, g = inventory["records"], graph
     model = Model([], [], [], headings=())
@@ -314,7 +315,17 @@ def summary(
     places = sorted({copies.place(s) for s in copies.targets}, key=str.casefold)
     covered = sum(bool(v) for v in copies.copies.values())
     machines = len(copies.guests)
-    backup = card("backup", "Backups", sub=_and(places), figure=f"{covered}/{machines}",
+    # Written in overrides.yml: no job says which machines go there, so only the count grows.
+    known = {p.casefold() for p in places}
+    extra = {n.strip().casefold(): n.strip() for n in reversed(backup_places)}
+    extra = sorted((n for k, n in extra.items() if k not in known), key=str.casefold)
+    total_places = len(places) + len(extra)
+    if share is None:
+        shown_places = sorted(places + extra, key=str.casefold)
+    else:  # an owner may write any host here, so no share copy gets the names
+        extra = [_count(len(extra), "other place", "other places")] if extra else []
+        shown_places = places + extra
+    backup = card("backup", "Backups", sub=_and(shown_places), figure=f"{covered}/{machines}",
                   caption="virtual machines have a backup scheduled")  # fmt: skip
     for storage in copies.targets:
         has = sum(storage in v for v in copies.copies.values())
@@ -323,6 +334,12 @@ def summary(
         backup.details.append(
             ("Copy", f"{copies.place(storage)}: {has} of {machines} machines, {_and(times)}")
         )
+    if extra:
+        said = _count(total_places, "place", "places")
+        backup.details.append(
+            ("Also copied to", f"{_and(extra)}. That makes {said}. "
+                               "Which machines are copied there is not recorded.")
+        )  # fmt: skip
     missing, left_out, same = copies.missing(), copies.left_out(), copies.same_hardware()
     if missing:
         backup.details.append(("No backup scheduled", ", ".join(missing)))
@@ -365,6 +382,8 @@ def summary(
         ("" if covered == machines else "bad", f"{covered} of {machines}",
          "virtual machines with a backup scheduled"),
     ]  # fmt: skip
+    model.totals = {"containers": len(containers), "apps": total,
+                    "databases": len(databases), "places": total_places}  # fmt: skip
     model.collected = _collected(inventory["sources"])
     stale = sorted(k for k, v in inventory["sources"].items() if v.get("status") != "ok")
     if stale:
@@ -421,12 +440,15 @@ def draw(model) -> str:
     if direct[0]:
         bypass = (f'<div class="s-bypass fixed"><span>▲ {direct[1]} apps go round the front door '
                   "(port forwards and tunnels)</span></div>")  # fmt: skip
+    n = len(model.figures)
+    columns = "" if n == 4 else f' style="grid-template-columns:repeat({n},1fr)"'
+    hint = model.hint or ("Solid lines come from the inventory; the dashed line is assumed. "
+                          "Backups are what is scheduled, not verified.")
     return (
-        f'<div class="s-sheet"><ul class="s-figures fixed">{figures}</ul>'
+        f'<div class="s-sheet"><ul class="s-figures fixed"{columns}>{figures}</ul>'
         f'<div class="s-flow">{flow}</div>{bypass}'
         '<p class="s-hint fixed">Choose a box to see what is in it.</p>'
-        f'<p class="s-foot fixed">Collected {escape(model.collected)}. Solid lines come from the '
-        "inventory; the dashed line is assumed. Backups are what is scheduled, not verified.</p>"
+        f'<p class="s-foot fixed">Collected {escape(model.collected)}. {escape(hint)}</p>'
         "</div>"
     )
 
