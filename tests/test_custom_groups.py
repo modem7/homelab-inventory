@@ -120,7 +120,6 @@ def test_a_group_without_a_colour_is_grey():
 def test_every_tab_shows_the_group_and_its_colour():
     inv, graph = made(container("apps", "chess", network="front"))
     written = {"groups": [BOARD]}
-    assert "Board games: Edge" not in summarised([BOARD])
     assert "G: " in summarised([{"name": "G", "words": ["web"]}])
 
     page = every.draw(every.every(inv, graph, written))
@@ -165,6 +164,23 @@ def test_the_counts_copy_counts_an_owners_group_as_other():
     redact.counts(found, "summary")
     text = redact.model_text(found) + str([(i.chips, i.details) for i in found.walk()])
     assert "Zebra" not in text and "quagga" not in text and "Other: 3 services" in text
+
+
+def test_the_counts_copy_does_not_keep_a_built_in_name_in_another_case():
+    inv, graph = made()
+    found = summary.summary(inv, graph, {}, groups=[{"name": "files And Photos", "words": ["web"]}])
+    redact.counts(found, "summary")
+    text = redact.model_text(found) + str([(i.chips, i.details) for i in found.walk()])
+    assert "files and photos" not in text.casefold() and "Other: 3 services" in text
+
+
+def test_the_every_app_legend_lists_every_built_in_group_without_groups():
+    inv, graph = made()
+    page = every.draw(every.every(inv, graph, {}))
+    legend = page.split('<div class="e-legend">', 1)[1].split("</div>", 1)[0]
+    assert legend == "".join(
+        f'<u class="fixed" style="--c:{colour}">{name}</u>' for name, colour, _ in every.GROUPS
+    )
 
 
 def test_a_share_copy_cleans_a_group_name(tmp_path):

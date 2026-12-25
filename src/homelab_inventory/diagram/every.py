@@ -381,8 +381,7 @@ def draw(model) -> str:
     used = {i.group: i.tone for i in model.walk() if i.group}
     legend = "".join(
         f'<u{' class="fixed"' if n in OURS else ""} style="--c:{c}">{escape(n)}</u>'
-        for n, c in ((n, used[n]) for n, _ in ordered(used) if n in used)
-        if n != OTHER[0]
+        for n, c in ((n, used.get(n, c)) for n, c in ordered(used)) if n != OTHER[0]
     )
     boxes = ""
     for server in servers:
