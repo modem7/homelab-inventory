@@ -10,7 +10,7 @@ from .sanitise import sanitise
 KEYS = {"hosts": list, "links": list, "overview": list, "hide": list,
         "ignore": list, "auth_middlewares": list, "traefik_host": str,
         "purposes": dict, "own_login": list,
-        "public": list, "groups": list}
+        "public": list, "groups": list, "backup_places": list}
 REQUIRED = {"hosts": ("name",), "links": ("from", "to", "kind")}
 
 
@@ -72,6 +72,8 @@ def load(path: Path, public_names=None, private=()) -> tuple[dict, list[str]]:
                 "public"):
         if any(not isinstance(v, str) for v in out[key]):
             raise OverrideError(f"overrides.yml: {key} entries must be names")
+    if any(not isinstance(v, str) or not v.strip() for v in out["backup_places"]):
+        raise OverrideError("overrides.yml: backup_places entries must be names")
     if any(not isinstance(t, str) or not t for pair in out["purposes"].items() for t in pair):
         raise OverrideError("overrides.yml: purposes maps an app name to a group name")
     for row in out["groups"]:

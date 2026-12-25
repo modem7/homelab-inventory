@@ -14,7 +14,7 @@ def test_missing_file_gives_empty_overrides(tmp_path):
     assert data == {"hosts": [], "links": [], "overview": [], "hide": [],
                     "ignore": [], "auth_middlewares": [], "traefik_host": "",
                     "purposes": {}, "own_login": [],
-                    "public": [], "groups": []}
+                    "public": [], "groups": [], "backup_places": []}
     assert warnings == []
 
 
@@ -36,6 +36,16 @@ def test_missing_file_gives_empty_overrides(tmp_path):
 def test_badly_shaped_file_raises(tmp_path, text):
     with pytest.raises(overrides.OverrideError):
         overrides.load(write(tmp_path, text))
+
+
+@pytest.mark.parametrize(
+    "value", ["attic", "{a: b}", "[1]", "['']", "[' ']", "[[attic]]", "[null]"]
+)
+def test_backup_places_must_be_a_list_of_names(tmp_path, value):
+    path = tmp_path / "overrides.yml"
+    path.write_text(f"backup_places: {value}\n", encoding="utf-8")
+    with pytest.raises(overrides.OverrideError, match="backup_places"):
+        overrides.load(path)
 
 
 def test_public_addresses_never_leave_the_loader(tmp_path):

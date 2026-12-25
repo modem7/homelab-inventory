@@ -231,6 +231,18 @@ exact name of a built-in one adds words to it (the built-in groups differ a litt
 tabs), and `colour` then replaces its colour. `share.html` shows your group names, cleaned
 like other text; the counts-only copy counts them as "Other".
 
+`backup_places:` lists places that hold copies but are in no Proxmox backup job, such as
+the targets of a file backup:
+
+```yaml
+backup_places:
+  - example-offsite
+```
+
+The Backups card on the Summary tab names them and counts them with the others; a name already
+on that card counts once, whatever its case. They change nothing about which machines are
+covered. Share copies only say how many there are, never their names.
+
 `inventory/overrides.yml` adds what no API can report: hosts, links, records to
 hide, and records to show in the diagram's Ingress column (`overview:`, for a
 container or a drawn machine that is not a Proxmox node or guest). See `overrides.example.yml`.

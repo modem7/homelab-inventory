@@ -35,5 +35,10 @@ groups: []
   # - name: Board games
   #   colour: "#8f76c4"
   #   words: [chess, mahjong]
+# Places that hold copies but are in no Proxmox backup job, such as the targets of a file backup.
+# They add to the number of backup places and say nothing about which machines are covered.
+# Share copies count them and never name them.
+backup_places: []
+  # - example-offsite
 # Only needed when more than one Docker host runs a traefik image.
 # traefik_host: example-docker

@@ -331,3 +331,64 @@ def test_a_name_left_over_still_stops_the_counts_copy(tmp_path, monkeypatch):
     problems = write.share(docs, docs / "generated/share", committed=True, warnings=[])
     assert "counts copy not written" in problems[0]
     assert not (docs / "generated/share").exists()
+
+
+# Invented: one shaped like a host, one dotted, one with a user and a path.
+DECLARED = ("attic-nas", "repo7.borghost.example.org", "ssh://u77@vaulted.example.net/./repo")
+
+
+def declared(*names) -> str:
+    return "backup_places:\n" + "".join(f"  - {json.dumps(n)}\n" for n in names)
+
+
+@pytest.mark.parametrize("jobs", [True, False])
+def test_declared_backup_places_are_counted_and_never_named(tmp_path, jobs):
+    inv = stored(*(["cellar"] if jobs else []))
+    share = rendered(tmp_path, inv, declared(*DECLARED))
+    page, total = page_of(share), len(DECLARED) + jobs
+    assert f"Backups · {total} places<" in page and f"<b>{total}</b> backup places<" in page
+    assert page.count('data-kind="backup"') == 1
+    other = (share / "share.html").read_text(encoding="utf-8")
+    assert "3 other places" in other
+    main = (share.parent / "diagram.html").read_text(encoding="utf-8")
+    for name in DECLARED:
+        assert name in main
+    for text in (page, other):
+        for part in ("attic", "repo7", "borghost", "u77", "vaulted"):
+            assert part not in text.casefold(), part
+
+
+@pytest.mark.parametrize("hide, keep", [((), ()), (("machine-names",), ()),
+                                        ((), ("addresses", "public-names"))])  # fmt: skip
+def test_share_by_hand_names_no_declared_place(tmp_path, hide, keep):
+    docs, out = checkout(tmp_path, declared(*DECLARED))
+    assert write.share(docs, out, keep=keep, hide=hide) == []
+    for name in ("share.html", "share.svg"):
+        text = (out / name).read_text(encoding="utf-8").casefold()
+        for part in ("attic", "repo7", "borghost", "u77", "vaulted"):
+            assert part not in text, part
+
+
+def test_a_declared_place_that_is_known_or_repeated_counts_once(tmp_path):
+    page = page_of(rendered(tmp_path, stored("cellar"),
+                            declared("CELLAR", "Attic-NAS", "attic-nas", " attic-nas ")))
+    assert "Backups · 2 places<" in page
+
+
+def test_declared_places_say_nothing_about_what_is_covered(tmp_path):
+    def card(text, folder):
+        share = rendered(tmp_path / folder, stored("cellar"), text)
+        main = (share.parent / "diagram.html").read_text(encoding="utf-8")
+        return block(main), main
+
+    before, plain = card("", "a")
+    after, main = card(declared("attic-nas"), "b")
+    old, new = (d["summary"]["boxes"].pop("s-box:backup")["details"] for d in (before, after))
+    assert before == after  # no other box, on any tab
+    assert [d for d in new if d not in old] == [
+        ["Also copied to", "attic-nas. That makes 2 places. Which machines are copied there "
+                           "is not recorded."]]  # fmt: skip
+    assert [d for d in new if d in old] == old
+    figures = r'<ul class="s-figures.*?</ul>'
+    assert re.search(figures, main)[0] == re.search(figures, plain)[0]
+    assert "attic-nas and cellar" in main
