@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>modem7/renovate-config"]
+  "extends": ["github>modem7/renovate-config"],
+  "packageRules": [
+    {
+      "description": ".python-version follows the Python that CI tests; change them together",
+      "matchManagers": ["pyenv"],
+      "enabled": false
+    }
+  ]
 }
