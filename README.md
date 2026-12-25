@@ -241,7 +241,8 @@ backup_places:
 
 The Backups card on the Summary tab names them and counts them with the others; a name already
 on that card counts once, whatever its case. They change nothing about which machines are
-covered. Share copies only say how many there are, never their names.
+covered. Share copies only say how many there are, never their names. Write names, not
+addresses: two public addresses would count as one place.
 
 `inventory/overrides.yml` adds what no API can report: hosts, links, records to
 hide, and records to show in the diagram's Ingress column (`overview:`, for a
