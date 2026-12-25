@@ -169,11 +169,18 @@ The share page includes the Summary tab, redacted and checked like the others.
 `render` and `run` also write the default `share.html` (no `--keep` or `--hide` flags, so it keeps machine and
 storage names) plus
 `share-summary.png` and `share-every.png`, screenshots of its Summary and Every app tabs, to
-`generated/share/`, so they are refreshed with the diagram. `share-counts.html` (Summary, Overview
-and Access tabs, with `share-counts-*.png`) has no service names: apps are only counted, machines
-and storage are renamed, and only the plumbing (Traefik, Cloudflare, Crowdsec, Authentik)
-keeps its name. Its own leak
-check stops the write if any container name is still there. `share` itself
+`generated/share/`, so they are refreshed with the diagram.
+
+`share-counts.html` (Summary and Overview tabs, with `share-counts-*.png`) is the copy to publish.
+Apps are only counted, every machine and storage is `server N`, and only the plumbing (Traefik,
+Cloudflare, CrowdSec, Authentik) keeps its name. It leaves out how apps are protected, port
+forwards, tunnels, warnings, and which machines are backed up when: only the number of backup
+places is given, though the Overview still draws a line from each server to where it is copied.
+What may appear is a list in `diagram/publish.py`, so anything added later stays out until it is
+named there. Its own leak check stops the write if any container name is still there. A
+`share-counts-*.png` of a tab it no longer has is deleted.
+
+`share` itself
 still refuses an `--out` inside `generated/` and writes the older-style `share.svg` and `share.png`.
 The screenshots need Chromium: `npx --prefix node playwright-core install chromium`. Without it,
 `render` warns and keeps the old pictures. If the leak check fails, `render` exits 1 and

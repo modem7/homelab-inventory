@@ -69,13 +69,14 @@ def script() -> str:
     return (Path(__file__).parent / "page.js").read_text(encoding="utf-8")
 
 
-def document(views, font: str, title="Homelab") -> str:
+def document(views, font: str, title="Homelab", headings=HEADINGS) -> str:
     """`views` is [(key, tab name, model, SVG without its own font rule)], first one shown."""
     filters = "".join(
         f'<label style="color:{colour}"><input type="checkbox" checked '
         f'data-filter="{escape(flow)}"> {escape(flow)}</label>'
         for flow, colour in colours(views[-1][2]).items()
     )
+    unused = "" if any(m.entries for _, _, m, _ in views) else " hidden"  # nothing to find
     options = "".join(
         f'<option value="{escape(label)}">'
         for label in sorted({e["label"] for _, _, model, _ in views for e in model.entries})
@@ -91,8 +92,8 @@ def document(views, font: str, title="Homelab") -> str:
     heads = "".join(
         f'<div data-head="{key}"{"" if n == 0 else " hidden"}>'
         f'<p class="eyebrow">{escape(title)} · {escape(name)}</p>'
-        f"<h1>{escape(HEADINGS[key][0])}</h1>"
-        f'<p class="sub">{escape(HEADINGS[key][1])}</p></div>'
+        f"<h1>{escape(headings[key][0])}</h1>"
+        f'<p class="sub">{escape(headings[key][1])}</p></div>'
         for n, (key, name, _, _) in enumerate(views)
     )
     return f"""<!doctype html>
@@ -108,7 +109,7 @@ def document(views, font: str, title="Homelab") -> str:
 {heads}
 <nav>
 {tabs}
-<input type="search" id="search" list="names" placeholder="Find a hostname, app or machine">
+<input type="search" id="search" list="names" placeholder="Find a hostname, app or machine"{unused}>
 <datalist id="names">{options}</datalist>
 {filters}
 <button data-zoom="fit">Fit width</button>

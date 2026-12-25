@@ -169,7 +169,7 @@ def draw_overview(model) -> str:
         f'<b>{escape(b.label)}</b><span>{escape(b.note)}</span></button>' for b in backups)
     body = (_top(model) + f'<div class="t-servers">{boxes}</div>'
             f'<div class="t-backups">{copies}</div>{_lines(model)}')
-    return _sheet("overview", body,
+    return _sheet("overview", body, model.hint or
                   "Lines run from Traefik (solid) or the Cloudflare tunnel (dashed) to the servers "
                   "that publish apps, and from each server to where its machines are copied. "
                   "Choose a machine for what runs on it.")

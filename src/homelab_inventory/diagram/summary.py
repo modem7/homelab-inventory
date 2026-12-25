@@ -365,6 +365,8 @@ def summary(
         ("" if covered == machines else "bad", f"{covered} of {machines}",
          "virtual machines with a backup scheduled"),
     ]  # fmt: skip
+    model.totals = {"containers": len(containers), "apps": total,
+                    "databases": len(databases), "places": len(places)}  # fmt: skip
     model.collected = _collected(inventory["sources"])
     stale = sorted(k for k, v in inventory["sources"].items() if v.get("status") != "ok")
     if stale:
@@ -421,12 +423,15 @@ def draw(model) -> str:
     if direct[0]:
         bypass = (f'<div class="s-bypass fixed"><span>▲ {direct[1]} apps go round the front door '
                   "(port forwards and tunnels)</span></div>")  # fmt: skip
+    n = len(model.figures)
+    columns = "" if n == 4 else f' style="grid-template-columns:repeat({n},1fr)"'
+    hint = model.hint or ("Solid lines come from the inventory; the dashed line is assumed. "
+                          "Backups are what is scheduled, not verified.")
     return (
-        f'<div class="s-sheet"><ul class="s-figures fixed">{figures}</ul>'
+        f'<div class="s-sheet"><ul class="s-figures fixed"{columns}>{figures}</ul>'
         f'<div class="s-flow">{flow}</div>{bypass}'
         '<p class="s-hint fixed">Choose a box to see what is in it.</p>'
-        f'<p class="s-foot fixed">Collected {escape(model.collected)}. Solid lines come from the '
-        "inventory; the dashed line is assumed. Backups are what is scheduled, not verified.</p>"
+        f'<p class="s-foot fixed">Collected {escape(model.collected)}. {escape(hint)}</p>'
         "</div>"
     )
 

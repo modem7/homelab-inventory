@@ -78,6 +78,8 @@ class Model:
     down: bool = False  # columns become rows, read from the top
     figures: list = field(default_factory=list)  # Summary tab: (tone, number, our words)
     collected: str = ""  # Summary tab: when the inventory was read
+    totals: dict = field(default_factory=dict)  # Summary tab: plain counts, for the counts copy
+    hint: str = ""  # our own words under the drawing, in place of the usual ones
 
     def walk(self):
         def down(items):

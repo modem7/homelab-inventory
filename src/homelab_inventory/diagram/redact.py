@@ -53,7 +53,8 @@ def _registered(name: str) -> str:
     return ".".join(parts[-size:])
 
 
-def rules(inventory, graph, keep=(), hide=()) -> Rules:
+def rules(inventory, graph, keep=(), hide=(), kind="") -> Rules:
+    """`kind` gives every hidden machine the same kind of alias, whatever it is."""
     out = Rules("addresses" not in keep, "public-names" not in keep, "machine-names" in hide)
     records = inventory["records"]
     public = set()
@@ -83,11 +84,12 @@ def rules(inventory, graph, keep=(), hide=()) -> Rules:
         taken = {name.casefold() for name in taken}
         counts = {}
 
-        def fresh(kind):
-            counts[kind] = counts.get(kind, 0) + 1
-            while f"{kind}{counts[kind]}" in taken:
-                counts[kind] += 1
-            return f"{kind}{counts[kind]}"
+        def fresh(own):
+            word = kind or own
+            counts[word] = counts.get(word, 0) + 1
+            while f"{word}{counts[word]}" in taken:
+                counts[word] += 1
+            return f"{word}{counts[word]}"
 
         for ident in sorted(set(graph.canonical.values())):
             alias = fresh(graph.machines[ident].kind)
@@ -361,9 +363,6 @@ def counts(model, key: str):
     if key == "summary":
         for item in model.walk():
             item.details = _our_purposes([(h, _counted(h, t)) for h, t in item.details])
-    if key == "access":
-        for item in model.items:
-            item.children = []  # each is one app, with its addresses
     kept = {item.id for item in model.walk()}
     model.edges = [e for e in model.edges if e.source in kept and e.target in kept]
     model.entries = [e for e in model.entries if e["box"] in kept]
@@ -407,8 +406,7 @@ SERVICE_HEADS = ("Route", "Runs with", "Image", "Web address", "Reached as", "Us
 NAME_LISTS = ("Sign in inside the app", "Public, read-only", "Sign-in page first",
               "No sign-in page at the front door", "Limited to approved addresses",
               "Reached without passing Traefik", "Of those, with their own sign-in",
-              "No sign-in recorded",
-              "App databases")  # fmt: skip
+              "No sign-in recorded")  # fmt: skip
 
 
 def _counted(head: str, text: str) -> str:
@@ -419,6 +417,8 @@ def _counted(head: str, text: str) -> str:
     if head == "Purpose":
         group, _, names = text.rpartition(": ")
         return f"{group}: {services(names)}"
+    if head == "App databases":
+        return services(text).replace("service", "database")
     if head.startswith(NAME_LISTS):
         return services(text)
     return text

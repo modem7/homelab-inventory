@@ -8,7 +8,7 @@ import yaml
 from .. import overrides, store
 from ..link import link
 from . import every as every_tab
-from . import html, redact, summary, svg, tabs
+from . import html, publish, redact, summary, svg, tabs
 from .condense import condense
 from .layout import NodeError, layout, node
 from .model import build, shown
@@ -71,24 +71,22 @@ def load_graph(docs: Path):
     return inventory, graph, written
 
 
-COUNT_TABS = ("summary", "overview", "access")
-
-
 def _counts(inventory, graph, written, keep, font):
     """The counts copy: (page, problems). Machines are renamed; apps are only counted."""
-    rules = redact.rules(inventory, graph, keep, ("machine-names",))
-    models = [m for m in _models(inventory, graph, written, rules) if m[0] in COUNT_TABS]
-    for key, _, tab, _ in models:
-        redact.apply(tab, rules)
-        redact.counts(tab, key)
+    rules = redact.rules(inventory, graph, keep, ("machine-names",), publish.SERVER)
+    models = []
+    for key, name, tab, every in _models(inventory, graph, written, rules):
+        if key in publish.TABS:
+            redact.apply(tab, rules)
+            redact.counts(tab, key)
+            models.append((key, name, publish.publish(key, tab), every))
     drawn = _drawn(models)
     text = "\n".join(
         "\n".join([redact.html_text(d), redact.model_text(m, images=False)])
         for _, _, m, d in drawn
     )
     # What stays named is the plumbing that a card of its own is drawn for.
-    allowed = {i.role.casefold() for _, _, m, _ in drawn for i in m.walk() if i.role}
-    allowed |= {i.label.casefold() for _, _, m, _ in drawn for i in m.walk()}
+    allowed = {i.label.casefold() for _, _, m, _ in drawn for i in m.walk()}
     named = {c["name"] for c in inventory["records"]["container"]}
     found = [f"share-counts.html: {n}" for n in sorted(named)
              if n.casefold() not in allowed
@@ -96,7 +94,8 @@ def _counts(inventory, graph, written, keep, font):
                            text.casefold())]  # fmt: skip
     both = {"share-counts.html": text}
     found += redact.leaks(both, inventory, rules, both)
-    return html.document(drawn, font), found
+    publish.number([m for _, _, m, _ in models], rules.machines.values())
+    return html.document(_drawn(models), font, headings=publish.HEADINGS), found
 
 
 def share(docs: Path, out: Path, keep=(), hide=(), committed=False, warnings=None) -> list[str]:
@@ -154,11 +153,14 @@ def share(docs: Path, out: Path, keep=(), hide=(), committed=False, warnings=Non
     (out / "share.html").write_text(html.document(drawn, font), encoding="utf-8")
     if committed:
         (out / "share-counts.html").write_text(counted, encoding="utf-8")
+        for old in out.glob("share-counts-*.png"):  # of a tab this copy no longer has
+            if old.stem.removeprefix("share-counts-") not in publish.TABS:
+                old.unlink()
         # The SVG and PNG made below use the old drawing style, so the committed copy is the
         # pages and screenshots of some of their tabs. With no browser, old pictures stay.
         try:
             for page, prefix, shown_tabs in (("share", "share-", ["summary", "every"]),
-                                       ("share-counts", "share-counts-", list(COUNT_TABS))):
+                                       ("share-counts", "share-counts-", list(publish.TABS))):
                 node({"cmd": "shot", "html": str((out / f"{page}.html").resolve()),
                       "out": str(out.resolve()), "tabs": shown_tabs, "prefix": prefix})  # fmt: skip
         except NodeError as error:
