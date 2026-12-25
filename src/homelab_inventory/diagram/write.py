@@ -81,7 +81,6 @@ def _counts(inventory, graph, written, keep, font):
     for key, name, tab, every in tabs_:
         if key in publish.TABS:
             tab.totals = totals
-            publish.alias(tab, rules.machines)
             redact.apply(tab, rules)
             redact.counts(tab, key)
             models.append((key, name, publish.publish(key, tab), every))

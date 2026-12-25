@@ -5,7 +5,7 @@ import re
 
 import pytest
 from sample import container, inventory
-from test_share import checkout
+from test_share import AWKWARD, awkward, checkout
 
 from homelab_inventory import build, demo, store
 from homelab_inventory import records as r
@@ -184,24 +184,10 @@ def test_no_backup_draws_no_box_and_no_line(tmp_path):
     assert "Backups ·" not in page
 
 
-# Names the cleaner cuts or replaces before the machine names are looked up.
-AWKWARD = ("cedar:2375", "Rack port 12", "00:00:5e:00:53:44", "2001:db8::44", "10.0.0.77",
-           "cedar.example.test", "8080:80")  # fmt: skip
-
-
 @pytest.mark.parametrize("kind", ["docker", "guest"])
 def test_a_name_the_cleaner_would_cut_is_a_server_too(tmp_path, kind):
     plain = block(page_of(rendered(tmp_path / "plain", inventory())))["overview"]["boxes"]
-    rows = [container(name, "thing") for name in AWKWARD]
-    for n, name in enumerate(AWKWARD):
-        if kind == "guest":
-            rows.append(r.Guest("proxmox", name, "vm", vmid=150 + n, node="pve1"))
-        else:  # drawn once something is published from it
-            rows += [r.Host("dockhand", name, "docker-host", addresses=[f"10.0.0.{100 + n}"]),
-                     container(name, "shown", ports=["8080->80/tcp"]),
-                     r.Route("traefik", "ingress", f"app{n}.example.test",
-                             [f"http://10.0.0.{100 + n}:8080"], via="traefik",
-                             entry="https")]  # fmt: skip
+    rows = awkward(kind)
     page = page_of(rendered(tmp_path / "awkward", inventory(*rows)))
     boxes = block(page)["overview"]["boxes"]
     assert len(boxes) >= len(plain) + len(AWKWARD)
@@ -218,7 +204,8 @@ def test_a_label_that_is_no_alias_stops_the_write(tmp_path, monkeypatch):
     store.save(docs / "generated/inventory.json", inventory(
         r.Guest("proxmox", "Rack port 12", "vm", vmid=150, node="pve1"),
         container("Rack port 12", "thing")))  # fmt: skip
-    monkeypatch.setattr(publish, "alias", lambda model, machines: None)
+    monkeypatch.setattr(redact, "renamer", lambda rules: str)
+    monkeypatch.setattr(redact, "leaks", lambda *args: [])
     problems = write.share(docs, docs / "generated/share", committed=True, warnings=[])
     assert "counts copy not written" in problems[0]
     assert not (docs / "generated/share").exists()
@@ -327,7 +314,6 @@ def test_the_other_copies_keep_what_the_counts_copy_drops(tmp_path):
 def test_a_name_left_over_still_stops_the_counts_copy(tmp_path, monkeypatch):
     docs, _ = checkout(tmp_path)
     monkeypatch.setattr(redact, "renamer", lambda rules: str)
-    monkeypatch.setattr(publish, "alias", lambda model, machines: None)
     problems = write.share(docs, docs / "generated/share", committed=True, warnings=[])
     assert "counts copy not written" in problems[0]
     assert not (docs / "generated/share").exists()
