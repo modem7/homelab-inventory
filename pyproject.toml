@@ -34,4 +34,4 @@ extend-exclude = ["docs"]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.uv.sources]
-udmp-monitor = { git = "https://github.com/modem7/udmp-monitor", rev = "e3a575b0a760a9e45af27790067a3f6fe352b3f9" }
+udmp-monitor = { git = "https://github.com/modem7/udmp-monitor", rev = "66ad625a3e262ec5a9b9997814f182a05936fbee" }
