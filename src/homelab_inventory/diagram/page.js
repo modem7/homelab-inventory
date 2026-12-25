@@ -175,14 +175,15 @@
       const [a, b] = ends(s);
       return a && b && s.dataset.kind.split(":")[1] !== "trunk" && b.t > a.b + 10;
     };
-    specs.forEach((s) => {
-      if (spread(s)) ["from", "to"].forEach((k) => { total[k][s.dataset[k]] = (total[k][s.dataset[k]] || 0) + 1; });
-    });
+    const shares = (s, k) => spread(s) && !(k === "from" && s.dataset.kind.split(":")[1] === "side");
+    specs.forEach((s) => ["from", "to"].forEach((k) => {
+      if (shares(s, k)) total[k][s.dataset[k]] = (total[k][s.dataset[k]] || 0) + 1;
+    }));
     specs.forEach((s) => {
       const [a, b] = ends(s);
       if (!a || !b) return;
       const nth = (k) => {
-        if (!spread(s)) return { i: 0, off: 0 };
+        if (!shares(s, k)) return { i: 0, off: 0 };
         const id = s.dataset[k], i = seen[k][id] || 0;
         seen[k][id] = i + 1;
         return { i, off: (i - (total[k][id] - 1) / 2) * 16 };
