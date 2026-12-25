@@ -75,8 +75,12 @@ def _counts(inventory, graph, written, keep, font):
     """The counts copy: (page, problems). Machines are renamed; apps are only counted."""
     rules = redact.rules(inventory, graph, keep, ("machine-names",), publish.SERVER)
     models = []
-    for key, name, tab, every in _models(inventory, graph, written, rules):
+    tabs_ = _models(inventory, graph, written, rules)
+    totals = tabs_[0][2].totals  # the Summary counts for the other tabs too
+    for key, name, tab, every in tabs_:
         if key in publish.TABS:
+            tab.totals = totals
+            publish.alias(tab, rules.machines)
             redact.apply(tab, rules)
             redact.counts(tab, key)
             models.append((key, name, publish.publish(key, tab), every))
@@ -94,6 +98,8 @@ def _counts(inventory, graph, written, keep, font):
                            text.casefold())]  # fmt: skip
     both = {"share-counts.html": text}
     found += redact.leaks(both, inventory, rules, both)
+    left = publish.not_aliases([m for _, _, m, _ in models], rules.machines)
+    found += [f"share-counts.html: {label} is not an alias" for label in left]
     publish.number([m for _, _, m, _ in models], rules.machines.values())
     return html.document(_drawn(models), font, headings=publish.HEADINGS), found
 
@@ -153,11 +159,10 @@ def share(docs: Path, out: Path, keep=(), hide=(), committed=False, warnings=Non
     (out / "share.html").write_text(html.document(drawn, font), encoding="utf-8")
     if committed:
         (out / "share-counts.html").write_text(counted, encoding="utf-8")
-        for old in out.glob("share-counts-*.png"):  # of a tab this copy no longer has
-            if old.stem.removeprefix("share-counts-") not in publish.TABS:
-                old.unlink()
+        for old in out.glob("share-counts-*.png"):  # never beside a page they do not show
+            old.unlink()
         # The SVG and PNG made below use the old drawing style, so the committed copy is the
-        # pages and screenshots of some of their tabs. With no browser, old pictures stay.
+        # pages and screenshots of some of their tabs. With no browser, old share-*.png stay.
         try:
             for page, prefix, shown_tabs in (("share", "share-", ["summary", "every"]),
                                        ("share-counts", "share-counts-", list(publish.TABS))):

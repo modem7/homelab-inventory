@@ -149,7 +149,7 @@ npm ci --prefix node --omit=dev --ignore-scripts
 `collect` is the only step that reads the homelab. Everything after `generated/inventory.json`
 works from that file, so `render` can redraw without a network or secrets. The SVG and HTML
 need Node; the screenshots also need Chromium, which the Docker image does not include, so a
-run in Docker keeps the old PNGs.
+run in Docker keeps the old PNGs, except `share-counts-*.png`, which it deletes.
 
 ## Share copies
 
@@ -175,15 +175,15 @@ storage names) plus
 Apps are only counted, every machine and storage is `server N`, and only the plumbing (Traefik,
 Cloudflare, CrowdSec, Authentik) keeps its name. It leaves out how apps are protected, port
 forwards, tunnels, warnings, and which machines are backed up when: only the number of backup
-places is given, though the Overview still draws a line from each server to where it is copied.
+places is given, and the Overview draws one line from all servers together to one box.
 What may appear is a list in `diagram/publish.py`, so anything added later stays out until it is
-named there. Its own leak check stops the write if any container name is still there. A
-`share-counts-*.png` of a tab it no longer has is deleted.
+named there. Its own leak check stops the write if any container name is still there, or if a
+machine is not `server N`. `render` deletes every `share-counts-*.png` before it takes new ones.
 
 `share` itself
 still refuses an `--out` inside `generated/` and writes the older-style `share.svg` and `share.png`.
 The screenshots need Chromium: `npx --prefix node playwright-core install chromium`. Without it,
-`render` warns and keeps the old pictures. If the leak check fails, `render` exits 1 and
+`render` warns, keeps the old `share-*.png` and leaves no `share-counts-*.png`. If the leak check fails, `render` exits 1 and
 leaves the old copies.
 
 To run it in Docker, mount the output folder as well:

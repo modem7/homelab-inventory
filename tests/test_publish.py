@@ -60,6 +60,16 @@ def rendered(tmp_path, inv=None, overrides=""):
     return docs / "generated/share"
 
 
+def ours(box) -> bool:
+    """One of our own words, or the box that counts the backups."""
+    return box["label"] in OURS or bool(re.fullmatch(r"Backups · \d+ places?", box["label"]))
+
+
+def drawn(page) -> str:
+    """The boxes and lines of the page: no style, script or data."""
+    return re.sub(r"<(style|script).*?</\1>", " ", page, flags=re.DOTALL)
+
+
 def page_of(share) -> str:
     return (share / "share-counts.html").read_text(encoding="utf-8")
 
@@ -91,7 +101,7 @@ def test_nothing_that_helps_an_attacker_is_in_the_page(tmp_path, which):
     assert re.findall(r'<button data-view="(\w+)"', page) == ["summary", "overview"]
     data = block(page)
     for box in data["overview"]["boxes"].values():
-        assert box["label"] in OURS or re.fullmatch(r"server \d+", box["label"])
+        assert ours(box) or re.fullmatch(r"server \d+", box["label"])
     assert data["order"] == ["summary", "overview"] and "access" not in data
     for mark in ("s-flag", "s-warn", "s-bad", "s-bypass", "e-flag", 'data-kind="forward"',
                  'data-kind="tunnel', "o-box:router"):  # fmt: skip
@@ -120,14 +130,118 @@ def test_the_overview_keeps_labels_and_lines_only(tmp_path):
     data = block(page)["overview"]
     assert data["entries"] == []
     assert all(b["details"] == [] and b["apps"] == [] for b in data["boxes"].values())
-    machines = [b["label"] for b in data["boxes"].values() if b["label"] not in OURS]
+    machines = [b["label"] for b in data["boxes"].values() if not ours(b)]
     assert all(re.fullmatch(r"server \d+", label) for label in machines)
     # Numbered from 1 with no gaps, which would count the machines that are not drawn.
     numbers = {int(label.split()[1]) for label in machines}
     assert numbers == set(range(1, len(numbers) + 1))
-    backups = {i for i in data["boxes"] if i.startswith("o-box:backup")}
-    lines = re.findall(r'data-to="([^"]*)" data-kind="backup"', page)
-    assert len(backups) == 3 and set(lines) == backups
+
+
+def test_backups_are_one_box_on_one_line(tmp_path):
+    page = page_of(rendered(tmp_path))
+    boxes = block(page)["overview"]["boxes"]
+    assert [b["label"] for i, b in boxes.items() if "backup" in i] == ["Backups · 3 places"]
+    lines = re.findall(r'data-from="([^"]*)" data-to="([^"]*)" data-kind="backup">(.*?)<', page)
+    assert lines == [("o-box:all", "o-box:backup1", "copies")]
+    assert drawn(page).count('data-node="o-box:all"') == 1
+
+
+def stored(*stores):
+    """A homelab that is copied to these storages, each on a machine of its own."""
+    rows = []
+    for n, store_ in enumerate(stores):
+        rows += [r.Storage("proxmox", store_, "nfs", server=f"keep{n}.example.test"),
+                 r.Job("proxmox", f"job{n}", storage=store_, schedule="sun 02:15", guests=[100])]
+    inv = inventory(*rows)
+    inv["records"]["job"] = [j for j in inv["records"]["job"] if j["storage"] != "vault"]
+    return inv
+
+
+@pytest.mark.parametrize("stores, said", [(["cellar"], "1 place"),
+                                          (["attic", "cellar"], "2 places")])  # fmt: skip
+def test_the_backup_box_says_how_many_places(tmp_path, stores, said):
+    page = page_of(rendered(tmp_path, stored(*stores)))
+    assert f"<b class=\"fixed\">Backups · {said}</b>" in page
+    assert f"<b>{len(stores)}</b> backup {said.split()[1]}" in page
+    for name in stores:
+        assert name not in all_said(page)
+
+
+def test_two_storages_on_one_machine_are_one_place(tmp_path):
+    inv = stored("attic", "cellar")
+    inv["records"]["host"].append(r.as_dict(
+        r.Host("unifi", "keeper", "client", addresses=["10.0.0.60"], macs=["00:00:5e:00:53:09"])))
+    for row in inv["records"]["storage"]:
+        row["server"] = "10.0.0.60"
+    page = page_of(rendered(tmp_path, inv))
+    assert "Backups · 1 place<" in page and "<b>1</b> backup place<" in page
+
+
+def test_no_backup_draws_no_box_and_no_line(tmp_path):
+    page = page_of(rendered(tmp_path, stored()))
+    assert not [i for i in block(page)["overview"]["boxes"] if "backup" in i]
+    assert 'data-kind="backup"' not in page and "o-box:all" not in page
+    assert "Backups ·" not in page
+
+
+# Names the cleaner cuts or replaces before the machine names are looked up.
+AWKWARD = ("cedar:2375", "Rack port 12", "00:00:5e:00:53:44", "2001:db8::44", "10.0.0.77",
+           "cedar.example.test", "8080:80")  # fmt: skip
+
+
+@pytest.mark.parametrize("kind", ["docker", "guest"])
+def test_a_name_the_cleaner_would_cut_is_a_server_too(tmp_path, kind):
+    plain = block(page_of(rendered(tmp_path / "plain", inventory())))["overview"]["boxes"]
+    rows = [container(name, "thing") for name in AWKWARD]
+    for n, name in enumerate(AWKWARD):
+        if kind == "guest":
+            rows.append(r.Guest("proxmox", name, "vm", vmid=150 + n, node="pve1"))
+        else:  # drawn once something is published from it
+            rows += [r.Host("dockhand", name, "docker-host", addresses=[f"10.0.0.{100 + n}"]),
+                     container(name, "shown", ports=["8080->80/tcp"]),
+                     r.Route("traefik", "ingress", f"app{n}.example.test",
+                             [f"http://10.0.0.{100 + n}:8080"], via="traefik",
+                             entry="https")]  # fmt: skip
+    page = page_of(rendered(tmp_path / "awkward", inventory(*rows)))
+    boxes = block(page)["overview"]["boxes"]
+    assert len(boxes) >= len(plain) + len(AWKWARD)
+    labels = [b["label"] for b in boxes.values() if not ours(b)]
+    assert all(re.fullmatch(r"server \d+", label) for label in labels), labels
+    said = all_said(page)
+    for left in ("cedar", "rack", "[mac]", "[address]", "[name]"):
+        assert left not in said
+
+
+def test_a_label_that_is_no_alias_stops_the_write(tmp_path, monkeypatch):
+    """What the cleaner leaves of "Rack port 12" is no whole name, so no other check finds it."""
+    docs, _ = checkout(tmp_path)
+    store.save(docs / "generated/inventory.json", inventory(
+        r.Guest("proxmox", "Rack port 12", "vm", vmid=150, node="pve1"),
+        container("Rack port 12", "thing")))  # fmt: skip
+    monkeypatch.setattr(publish, "alias", lambda model, machines: None)
+    problems = write.share(docs, docs / "generated/share", committed=True, warnings=[])
+    assert "counts copy not written" in problems[0]
+    assert not (docs / "generated/share").exists()
+
+
+def test_the_overview_does_not_say_what_comes_through_a_tunnel(tmp_path):
+    """The sample publishes one app on "edge", through the tunnel only."""
+    share = rendered(tmp_path, busy())
+    assert "published" in (share / "share.html").read_text(encoding="utf-8")
+    page = page_of(share)
+    assert "published" not in all_said(page)
+    captions = re.findall(r'<small class="fixed">(.*?)</small>', drawn(page))
+    assert captions
+    assert all(re.fullmatch(r"\d+ (container|virtual machine)s?", c) for c in captions)
+
+
+def test_the_ids_do_not_show_that_something_was_dropped(tmp_path):
+    for inv in (None, busy()):
+        page = page_of(rendered(tmp_path / ("demo" if inv is None else "sample"), inv))
+        ids = list(block(page)["overview"]["boxes"])
+        for prefix in ("o-box:server", "o-box:backup", "o-box:"):
+            found = [int(m[1]) for i in ids if (m := re.fullmatch(rf"{prefix}(\d+)", i))]
+            assert found == list(range(1, len(found) + 1)), prefix
 
 
 @pytest.mark.parametrize("kind", ["guest", "host", "storage", "container", "traefik", "docker"])
@@ -145,7 +259,7 @@ def test_a_real_name_like_the_label_does_not_leak_or_stop_the_write(tmp_path, ki
     page = page_of(rendered(tmp_path, inventory(*rows)))
     boxes = block(page)["overview"]["boxes"]
     for box in boxes.values():
-        assert box["label"] in OURS or re.fullmatch(r"server \d+", box["label"])
+        assert ours(box) or re.fullmatch(r"server \d+", box["label"])
 
 
 def test_an_unknown_detail_field_or_card_is_dropped():
@@ -178,7 +292,7 @@ def test_a_source_that_is_down_is_not_named(tmp_path):
 
 
 @pytest.mark.parametrize("browser", [True, False])
-def test_an_old_picture_of_a_tab_that_is_gone_is_deleted(tmp_path, monkeypatch, browser):
+def test_old_pictures_of_the_counts_copy_are_deleted(tmp_path, monkeypatch, browser):
     docs, _ = checkout(tmp_path)
     share = docs / "generated/share"
     share.mkdir(parents=True)
@@ -193,8 +307,8 @@ def test_an_old_picture_of_a_tab_that_is_gone_is_deleted(tmp_path, monkeypatch, 
 
     monkeypatch.setattr(write, "node", node)
     assert write.share(docs, share, committed=True, warnings=[]) == []
-    assert not (share / "share-counts-access.png").exists()
-    assert (share / "share-counts-summary.png").exists() and (share / "share-summary.png").exists()
+    assert list(share.glob("share-counts-*.png")) == []
+    assert (share / "share-summary.png").exists()
     if browser:
         assert asked[1]["tabs"] == ["summary", "overview"]
 
@@ -213,6 +327,7 @@ def test_the_other_copies_keep_what_the_counts_copy_drops(tmp_path):
 def test_a_name_left_over_still_stops_the_counts_copy(tmp_path, monkeypatch):
     docs, _ = checkout(tmp_path)
     monkeypatch.setattr(redact, "renamer", lambda rules: str)
+    monkeypatch.setattr(publish, "alias", lambda model, machines: None)
     problems = write.share(docs, docs / "generated/share", committed=True, warnings=[])
     assert "counts copy not written" in problems[0]
     assert not (docs / "generated/share").exists()

@@ -14,6 +14,7 @@ from .model import Edge, Model
 from .summary import _Backups, _bare, _listed, on_host
 
 NODES = ("visitors", "router", "cloudflare", "traefik", "crowdsec")
+ALL_SERVERS = "o-box:all"  # a line from here starts at the row of servers, not at one
 
 
 def _fixed(item) -> str:
@@ -166,9 +167,17 @@ def draw_overview(model) -> str:
                   f'<div class="t-grid">{inner}</div></section>')
     copies = "".join(
         f'<button type="button" class="box e-node e-copy" data-id="{b.id}" data-node="{b.id}">'
-        f'<b>{escape(b.label)}</b><span>{escape(b.note)}</span></button>' for b in backups)
-    body = (_top(model) + f'<div class="t-servers">{boxes}</div>'
-            f'<div class="t-backups">{copies}</div>{_lines(model)}')
+        f'<b{' class="fixed"' if b.fixed else ""}>{escape(b.label)}</b>'
+        f"<span>{escape(b.note)}</span></button>" for b in backups)
+    row = centre = ""
+    if any(e.source == ALL_SERVERS for e in model.edges):  # a bracket under all of them
+        row = f' data-node="{ALL_SERVERS}" style="position:relative;padding-bottom:26px"'
+        centre = ' style="justify-content:center"'
+        side = min(16, 50 // len(servers))  # as far as the middle of the outer servers
+        boxes += (f'<div style="position:absolute;left:{side}%;right:{side}%;bottom:0;'
+                  'height:18px;border:1px solid #8a8a8a;border-top:0"></div>')
+    body = (_top(model) + f'<div class="t-servers"{row}>{boxes}</div>'
+            f'<div class="t-backups"{centre}>{copies}</div>{_lines(model)}')
     return _sheet("overview", body, model.hint or
                   "Lines run from Traefik (solid) or the Cloudflare tunnel (dashed) to the servers "
                   "that publish apps, and from each server to where its machines are copied. "
