@@ -208,6 +208,21 @@ them. List apps that are open for reading on purpose under `public:`; they show 
 read-only" and are not flagged. A name under any of the three that matches no app does nothing. Backups are what is scheduled,
 not verified.
 
+`groups:` in `inventory/overrides.yml` adds your own groups to those tabs:
+
+```yaml
+groups:
+  - name: Board games       # required
+    colour: "#8f76c4"       # optional, "#rrggbb" in quotes; without it, the "Other" grey
+    words: [chess, mahjong] # required
+```
+
+An app belongs to a group when its name holds one of the words; the Summary tab looks at the
+image name too. Case, spaces and punctuation are ignored. `purposes:` for an app comes first,
+then your groups in the order listed, then the built-in words. A group with the exact name of
+a built-in one adds words to it, and `colour` then replaces its colour. The share copy shows
+your group names, cleaned like other text; the counts-only copy counts them as "Other".
+
 `inventory/overrides.yml` adds what no API can report: hosts, links, records to
 hide, and records to show in the diagram's Ingress column (`overview:`, for a
 container or a drawn machine that is not a Proxmox node or guest). See `overrides.example.yml`.

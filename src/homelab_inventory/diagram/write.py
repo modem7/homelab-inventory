@@ -24,6 +24,7 @@ def _models(inventory, graph, written, share=None):
         share,
         own_login=written.get("own_login", []),
         public=written.get("public", []),
+        groups=written.get("groups", []),
     )
     return [
         ("summary", "Summary", top, True),

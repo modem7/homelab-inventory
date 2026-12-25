@@ -12,7 +12,7 @@ from html import escape
 from . import views
 from .model import GROUPS as SUMMARY_GROUPS
 from .model import HOMELAB, Item, Model, build, capital
-from .summary import _and, _Backups, _listed, _when, said_purpose
+from .summary import _and, _Backups, _listed, _when, custom_group, said_purpose
 
 # (name, colour, words in the app's name). The first group that matches wins, in this order.
 GROUPS = (
@@ -48,15 +48,15 @@ COLOURS = {
 }
 
 
-def group(name: str, purposes=None, label="") -> tuple[str, str]:
-    """(group, colour). `purposes:` wins, matched on `label` as the Summary tab does."""
-    said = said_purpose(label or name, purposes or {})
-    if said:
-        return said, COLOURS.get(said, OTHER[1])
-    for n in ORDER:
-        if re.search(GROUPS[n][2], name, re.IGNORECASE):
-            return GROUPS[n][:2]
-    return OTHER
+def group(name: str, purposes=None, label="", groups=()) -> tuple[str, str]:
+    """(group, colour). `purposes:` wins, matched on `label` as the Summary tab does,
+    then the owner's `groups:`, then our words. A `colour` there replaces ours."""
+    said = said_purpose(label or name, purposes or {}) or custom_group((name,), groups)
+    if not said:
+        said = next((GROUPS[n][0] for n in ORDER
+                     if re.search(GROUPS[n][2], name, re.IGNORECASE)), OTHER[0])  # fmt: skip
+    theirs = {g["name"]: g["colour"] for g in groups if "colour" in g}
+    return said, theirs.get(said, COLOURS.get(said, OTHER[1]))
 
 
 def ordered(names) -> list[tuple[str, str]]:
@@ -152,7 +152,7 @@ def every(inventory, graph, written, share=None) -> Model:
             end["via"] = "tunnel" if x["label"] != "traefik" or end["via"] == "tunnel" \
                 else "traefik"
     own, meant = written.get("own_login", []), written.get("public", [])
-    purposes = written.get("purposes", {})
+    purposes, groups = written.get("purposes", {}), written.get("groups", [])
     hosts = {}  # container key -> "name (Host)", which `purposes:` may use
 
     def sign_in(label, names) -> str:
@@ -180,7 +180,7 @@ def every(inventory, graph, written, share=None) -> Model:
 
     def app(parent, label, key, kids, host, said):
         info = pub.get(key)
-        name, colour = group(said or label, purposes, hosts.get(key, ""))
+        name, colour = group(said or label, purposes, hosts.get(key, ""), groups)
         item = add(parent, label, group=name, via=info["via"] if info else "")
         item.fixed = said != ""
         item.tone = colour
@@ -211,7 +211,7 @@ def every(inventory, graph, written, share=None) -> Model:
         kids = defaultdict(list)
         for child, parent in parents.items():
             kids[parent].append(child)
-        found = {n: group(n, purposes, hosts.get(record[n][0], ""))[0] for n in record}
+        found = {n: group(n, purposes, hosts.get(record[n][0], ""), groups)[0] for n in record}
         rank = [name for name, _ in ordered(found.values())]
         for name in sorted(record, key=lambda n: (rank.index(found[n]), n.casefold())):
             if name in parents:
@@ -378,10 +378,11 @@ def draw(model) -> str:
     top = "".join(f'<div class="e-slot e-{k}">{_node(nodes[k], k)}</div>'
                   for k in ("visitors", "router", "cloudflare", "traefik", "crowdsec")
                   if k in nodes)
-    used = {i.group for i in model.walk() if i.group}
+    used = {i.group: i.tone for i in model.walk() if i.group}
     legend = "".join(
         f'<u{' class="fixed"' if n in OURS else ""} style="--c:{c}">{escape(n)}</u>'
-        for n, c in ordered(used) if n != OTHER[0]
+        for n, c in ((n, used[n]) for n, _ in ordered(used) if n in used)
+        if n != OTHER[0]
     )
     boxes = ""
     for server in servers:

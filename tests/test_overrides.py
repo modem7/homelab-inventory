@@ -14,7 +14,7 @@ def test_missing_file_gives_empty_overrides(tmp_path):
     assert data == {"hosts": [], "links": [], "overview": [], "hide": [],
                     "ignore": [], "auth_middlewares": [], "traefik_host": "",
                     "purposes": {}, "own_login": [],
-                    "public": []}
+                    "public": [], "groups": []}
     assert warnings == []
 
 

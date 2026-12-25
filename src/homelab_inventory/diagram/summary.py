@@ -52,8 +52,22 @@ def on_host(label: str, host: str) -> str:
     return label if label != _bare(label) or not host else f"{label} ({capital(host)})"
 
 
-def purpose(label: str, image: str, written: dict) -> str:
-    said = said_purpose(label, written)
+def _letters(text: str) -> str:
+    """`_plain` that keeps letters of any script, for words the owner wrote."""
+    return re.sub(r"[\W_]", "", text.casefold())
+
+
+def custom_group(texts, groups) -> str | None:
+    """The first of overrides.yml's `groups:` with a word in one of `texts`."""
+    found = [_letters(t) for t in texts]
+    for group in groups:
+        if any(_letters(word) in text for word in group["words"] for text in found):
+            return group["name"]
+    return None
+
+
+def purpose(label: str, image: str, written: dict, groups=()) -> str:
+    said = said_purpose(label, written) or custom_group((_bare(label), image_name(image)), groups)
     if said:
         return said
     if _plain(_bare(label)) == "pbs":
@@ -180,7 +194,9 @@ def _listed(label: str, names) -> bool:
     return label.casefold() in said or _bare(label).casefold() in said
 
 
-def summary(inventory, graph, purposes, share=None, own_login=(), public=()) -> Model:
+def summary(
+    inventory, graph, purposes, share=None, own_login=(), public=(), groups=()
+) -> Model:
     records, g = inventory["records"], graph
     model = Model([], [], [], headings=())
 
@@ -248,14 +264,14 @@ def summary(inventory, graph, purposes, share=None, own_login=(), public=()) -> 
 
     services = card("apps", "Services", about="what you can use", figure=str(total),
                     caption="apps reachable from outside")  # fmt: skip
-    groups = {}
+    by_group = {}
     for label, (_, image) in apps.items():
-        group = purpose(on_host(label, g.traefik_host), image, purposes)
-        groups.setdefault(group, []).append(label)
+        group = purpose(on_host(label, g.traefik_host), image, purposes, groups)
+        by_group.setdefault(group, []).append(label)
     order = [g for g in GROUPS if g != OTHER]
-    order += sorted(set(groups) - set(GROUPS), key=str.casefold) + [OTHER]
-    for group in (x for x in order if x in groups):
-        names = sorted(groups[group], key=str.casefold)
+    order += sorted(set(by_group) - set(GROUPS), key=str.casefold) + [OTHER]
+    for group in (x for x in order if x in by_group):
+        names = sorted(by_group[group], key=str.casefold)
         services.chips.append((group, len(names)))
         services.details.append(("Purpose", f"{group}: {', '.join(names)}"))
     for level, head in (

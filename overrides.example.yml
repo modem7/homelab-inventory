@@ -26,5 +26,14 @@ public: []
 # Any group name will do. "name (Host)" picks one host's app.
 purposes: {}
   # example-app: Home and everyday tools
+# Your own groups, on every tab that groups apps. `purposes:` wins over these, and these win
+# over the built-in words. The first group listed that matches is used. A word is looked for in
+# an app's name (on the Summary tab, its image name too), ignoring case and punctuation.
+# `colour` is optional and needs quotes. A built-in group's name adds words to that group.
+# Share-counts copies count your own groups as "Other".
+groups: []
+  # - name: Board games
+  #   colour: "#8f76c4"
+  #   words: [chess, mahjong]
 # Only needed when more than one Docker host runs a traefik image.
 # traefik_host: example-docker
