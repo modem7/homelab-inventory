@@ -17,7 +17,7 @@ NEVER = ("sign-in here", "sign-in recorded", "port forward", "tunnel", "allow li
          "example access point")  # fmt: skip
 # The products that have a card or a line of their own.
 PLUMBING = {"traefik", "crowdsec", "authentik"}
-OURS = {"Visitors", "Cloudflare", "Traefik", "CrowdSec", "Machines without containers"}
+OURS = {"Visitors", "Cloudflare", "Traefik", "CrowdSec", "Other guests"}
 # Names in the sample that the page also uses as words of its own.
 OUR_WORDS = {"apps", "web", "proxy"}
 
@@ -119,7 +119,8 @@ def test_the_demo_figures_and_cards(tmp_path):
     door = dict(boxes["s-box:door"]["details"])
     assert list(door) == ["Cloudflare", "Traefik", "Authentik", "CrowdSec"]
     assert door["CrowdSec"] == "runs here to block bad visitors"
-    assert {head for head, _ in boxes["s-box:apps"]["details"]} == {"Purpose"}
+    assert boxes["s-box:apps"]["details"] == []  # no list by purpose: most would be "Other"
+    assert 'class="s-chip' not in page
     assert boxes["s-box:data"]["details"] == [["App databases", "5 databases"]]
     assert boxes["s-box:backup"]["details"] == []
     assert "places the servers are copied to" in page
@@ -219,7 +220,7 @@ def test_the_overview_does_not_say_what_comes_through_a_tunnel(tmp_path):
     assert "published" not in all_said(page)
     captions = re.findall(r'<small class="fixed">(.*?)</small>', drawn(page))
     assert captions
-    assert all(re.fullmatch(r"\d+ (container|virtual machine)s?", c) for c in captions)
+    assert all(re.fullmatch(r"\d+ (container|guest)s?", c) for c in captions)
 
 
 def test_the_ids_do_not_show_that_something_was_dropped(tmp_path):
@@ -276,6 +277,22 @@ def test_a_source_that_is_down_is_not_named(tmp_path):
     said = all_said(page_of(share))
     assert "not read this time" not in said and "refused" not in said
     assert "some figures may be old" in said
+
+
+def test_the_captions_hold_for_any_guest_and_a_proxied_front_door(tmp_path):
+    page = page_of(rendered(tmp_path))
+    assert "virtual machine" not in drawn(page)
+    assert "Machines without containers" not in page
+    assert "DNS and proxy" in drawn(page)
+
+
+def test_only_the_counts_pictures_are_taken_as_stills(tmp_path, monkeypatch):
+    docs, _ = checkout(tmp_path)
+    asked = []
+    monkeypatch.setattr(write, "node", asked.append)
+    assert write.share(docs, docs / "generated/share", committed=True, warnings=[]) == []
+    stills = [(c["prefix"], c["still"]) for c in asked]
+    assert stills == [("share-", False), ("share-counts-", True)]
 
 
 @pytest.mark.parametrize("browser", [True, False])
