@@ -172,15 +172,16 @@ storage names) plus
 `generated/share/`, so they are refreshed with the diagram.
 
 `share-counts.html` (Summary and Overview tabs, with `share-counts-*.png`) is the copy to publish.
-Apps are only counted, every machine and storage is `server N`, and only the plumbing (Traefik,
+Apps are only counted, machines are `server A`, `server B` and so on, with `guest A1` for a guest on
+server A (the names are made up, and the Overview says so), and only the plumbing (Traefik,
 Cloudflare, CrowdSec, Authentik) keeps its name. It leaves out how apps are protected, port
-forwards, tunnels, warnings, and which machines are backed up when: only the number of backup
-places is given, and the Overview draws one line from all servers together to one box. Apps are
-not listed by purpose, and Proxmox virtual machines and LXC containers are both counted as guests. Its PNGs
-are stills: they leave out the buttons.
-What may appear is a list in `diagram/publish.py`, so anything added later stays out until it is
-named there. Its own leak check stops the write if any container name is still there, or if a
-machine is not `server N`. `render` deletes every `share-counts-*.png` before it takes new ones.
+forwards, tunnels, warnings, and which machines are backed up when: only the number of backup places
+is given, and the Overview draws one line from all servers together to one box. Apps are not listed
+by purpose, and Proxmox virtual machines and LXC containers are both counted as guests. Its PNGs are
+stills: they leave out the buttons. What may appear is a list in `diagram/publish.py`, so anything
+added later stays out until it is named there. Its own leak check stops the write if any container
+name is still there, or if a machine is not one of those made-up names. `render` deletes every
+`share-counts-*.png` before it takes new ones.
 
 `share` itself
 still refuses an `--out` inside `generated/` and writes the older-style `share.svg` and `share.png`.

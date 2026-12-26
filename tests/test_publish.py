@@ -18,6 +18,7 @@ NEVER = ("sign-in here", "sign-in recorded", "port forward", "tunnel", "allow li
 # The products that have a card or a line of their own.
 PLUMBING = {"traefik", "crowdsec", "authentik"}
 OURS = {"Visitors", "Cloudflare", "Traefik", "CrowdSec", "Other guests"}
+ALIAS = re.compile(r"server [A-Z]+|guest [A-Z]+\d+")
 # Names in the sample that the page also uses as words of its own.
 OUR_WORDS = {"apps", "web", "proxy"}
 
@@ -101,7 +102,7 @@ def test_nothing_that_helps_an_attacker_is_in_the_page(tmp_path, which):
     assert re.findall(r'<button data-view="(\w+)"', page) == ["summary", "overview"]
     data = block(page)
     for box in data["overview"]["boxes"].values():
-        assert ours(box) or re.fullmatch(r"server \d+", box["label"])
+        assert ours(box) or ALIAS.fullmatch(box["label"])
     assert data["order"] == ["summary", "overview"] and "access" not in data
     for mark in ("s-flag", "s-warn", "s-bad", "s-bypass", "e-flag", 'data-kind="forward"',
                  'data-kind="tunnel', "o-box:router"):  # fmt: skip
@@ -132,10 +133,13 @@ def test_the_overview_keeps_labels_and_lines_only(tmp_path):
     assert data["entries"] == []
     assert all(b["details"] == [] and b["apps"] == [] for b in data["boxes"].values())
     machines = [b["label"] for b in data["boxes"].values() if not ours(b)]
-    assert all(re.fullmatch(r"server \d+", label) for label in machines)
-    # Numbered from 1 with no gaps, which would count the machines that are not drawn.
-    numbers = {int(label.split()[1]) for label in machines}
-    assert numbers == set(range(1, len(numbers) + 1))
+    assert all(ALIAS.fullmatch(label) for label in machines)
+    # No gaps in the letters or numbers: a gap would count the machines that are not drawn.
+    servers = sorted(n.split()[1] for n in machines if n.startswith("server "))
+    assert servers == [chr(ord("A") + i) for i in range(len(servers))]
+    for letter in servers:
+        guests = sorted(int(n.split()[1][1:]) for n in machines if n.startswith(f"guest {letter}"))
+        assert guests == list(range(1, len(guests) + 1))
 
 
 def test_backups_are_one_box_on_one_line(tmp_path):
@@ -193,7 +197,7 @@ def test_a_name_the_cleaner_would_cut_is_a_server_too(tmp_path, kind):
     boxes = block(page)["overview"]["boxes"]
     assert len(boxes) >= len(plain) + len(AWKWARD)
     labels = [b["label"] for b in boxes.values() if not ours(b)]
-    assert all(re.fullmatch(r"server \d+", label) for label in labels), labels
+    assert all(ALIAS.fullmatch(label) for label in labels), labels
     said = all_said(page)
     for left in ("cedar", "rack", "[mac]", "[address]", "[name]"):
         assert left not in said
@@ -247,7 +251,7 @@ def test_a_real_name_like_the_label_does_not_leak_or_stop_the_write(tmp_path, ki
     page = page_of(rendered(tmp_path, inventory(*rows)))
     boxes = block(page)["overview"]["boxes"]
     for box in boxes.values():
-        assert ours(box) or re.fullmatch(r"server \d+", box["label"])
+        assert ours(box) or ALIAS.fullmatch(box["label"])
 
 
 def test_an_unknown_detail_field_or_card_is_dropped():
@@ -313,6 +317,25 @@ def test_the_front_door_does_not_say_there_is_no_proxy(tmp_path, monkeypatch):
     monkeypatch.setattr(write, "_proxied", lambda routes: False)
     said = drawn(page_of(rendered(tmp_path)))
     assert '<b class="fixed">Cloudflare</b><span class="fixed">DNS</span>' in said
+
+
+def test_servers_get_letters_and_their_guests_get_numbers():
+    def box(label, children=(), fixed=False):
+        return model.Item(f"x:{label}", label, "home", fixed=fixed, children=list(children))
+
+    hosts = [box(f"server-{n}") for n in range(1, 28)]
+    hosts[0].children = [box("vm-1"), box("Other guests", fixed=True), box("vm-2")]
+    hosts[1].children = [box("vm-3")]
+    aliases = [h.label for h in hosts] + ["vm-1", "vm-2", "vm-3"]
+    publish.number([model.Model(hosts, [], [])], aliases)
+    assert [i.label for i in hosts[0].children] == ["guest A1", "Other guests", "guest A2"]
+    assert [i.label for i in hosts[1].children] == ["guest B1"]
+    assert [hosts[n].label for n in (0, 1, 25, 26)] == [
+        "server A", "server B", "server Z", "server AA"]  # fmt: skip
+
+
+def test_the_overview_says_the_names_are_made_up(tmp_path):
+    assert publish.MADE_UP in drawn(page_of(rendered(tmp_path)))
 
 
 def test_only_the_counts_pictures_are_taken_as_stills(tmp_path, monkeypatch):

@@ -414,7 +414,7 @@ def test_a_storage_with_no_machine_is_renamed_like_a_machine(tmp_path):
     assert "Cellarbox" in (share / "share.html").read_text(encoding="utf-8")
     counted = (share / "share-counts.html").read_text(encoding="utf-8")
     assert "cellarbox" not in counted.casefold()
-    assert re.search(r"server \d", counted)
+    assert re.search(r"server [A-Z]\b", counted)
     assert write.share(docs, out, hide=["machine-names"]) == []
     assert "cellarbox" not in said(out).casefold()
     graph = link(inv["records"], empty_overrides())
