@@ -20,7 +20,7 @@ HEADINGS = {
 DETAILS = {
     "s-box:people": ("Who",),
     "s-box:door": ("Cloudflare", "Traefik", "Authentik", "CrowdSec"),
-    "s-box:apps": ("Purpose",),
+    "s-box:apps": (),
     "s-box:data": ("App databases",),
     "s-box:backup": (),
 }
@@ -29,9 +29,14 @@ DOORS = {"o-box:visitors": "Visitors", "o-box:cloudflare": "Cloudflare",
          "o-box:traefik": "Traefik", "o-box:crowdsec": "CrowdSec"}  # fmt: skip
 
 
-def publish(key: str, model: Model) -> Model:
-    """A new model with only what may be published. `model` is redacted and counted."""
-    return {"summary": _summary, "overview": _overview}[key](model)
+def publish(key: str, model: Model, proxied: bool = False) -> Model:
+    """A new model with only what may be published. `model` is redacted and counted.
+
+    `proxied`: Cloudflare stands in front of an app, so it is more than the public DNS.
+    """
+    if key == "summary":
+        return _summary(model)
+    return _overview(model, proxied)
 
 
 def _first(text: str) -> str:
@@ -56,7 +61,6 @@ def _summary(model) -> Model:
     items = [
         Item(i.id, i.label, i.column, fixed=True, about=i.about,
              figure=shown[i.id][0], caption=shown[i.id][1],
-             chips=i.chips if i.id == "s-box:apps" else [],
              details=[(h, _first(t)) for h, t in i.details if h in DETAILS[i.id]])
         for i in model.items if i.id in DETAILS
     ]  # fmt: skip
@@ -78,20 +82,31 @@ def _count(caption: str) -> str:
     return found[0] if found else ""
 
 
-def _overview(model) -> Model:
+def _guests(caption: str) -> str:
+    """A guest may be a container as much as a virtual machine."""
+    return caption.replace("virtual machine", "guest")
+
+
+def _overview(model, proxied) -> Model:
     # Every box is numbered again: a gap would show that something was left out.
     items, servers, inner = [], {}, 0
     for i in model.items:
         if i.id in DOORS:
-            items.append(Item(i.id, DOORS[i.id], i.column, fixed=True, about=i.about))
+            about = i.about
+            if i.id == "o-box:cloudflare":
+                # Never "public DNS": it would say that no proxy is in front.
+                about = "DNS and proxy" if proxied else "DNS"
+            items.append(Item(i.id, DOORS[i.id], i.column, fixed=True, about=about))
         elif i.id.startswith("o-box:server"):
             inside = []
             for m in i.children:
                 inner += 1
-                inside.append(Item(f"o-box:{inner}", m.label, m.column, fixed=m.fixed,
-                                   caption=_count(m.caption)))  # fmt: skip
+                label = "Other guests" if m.fixed else m.label
+                inside.append(Item(f"o-box:{inner}", label, m.column, fixed=m.fixed,
+                                   caption=_guests(_count(m.caption))))  # fmt: skip
             servers[i.id] = f"o-box:server{len(servers) + 1}"
-            items.append(Item(servers[i.id], i.label, i.column, about=i.about, caption=i.caption,
+            items.append(Item(servers[i.id], i.label, i.column, about=i.about,
+                              caption=_guests(i.caption),
                               children=inside))  # fmt: skip
     kept = {i.id: i.id for i in items if i.fixed} | servers
     edges = [

@@ -1,5 +1,5 @@
 // stdin: {"cmd": "layout", "graph": <elk graph>}, {"cmd": "png", "svg": "...", "width": n}
-// or {"cmd": "shot", "html": path, "tabs": [key], "out": dir, "prefix": text} (needs Chromium).
+// or {"cmd": "shot", "html": path, "tabs": [key], "out": dir, "prefix": text, "still": bool} (needs Chromium).
 // stdout: the laid-out graph as JSON, or the PNG bytes.
 const fs = require("fs");
 
@@ -26,11 +26,14 @@ async function main() {
       throw new Error("Chromium did not start: run `npx playwright-core install chromium`");
     }
     try {
-      const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+      // A still is a picture to publish: nothing to click, and no empty space under it.
+      const height = input.still ? 100 : 1000;
+      const page = await browser.newPage({ viewport: { width: 1600, height } });
+      const style = input.still ? "nav, .s-hint { display: none !important }" : undefined;
       await page.goto("file://" + input.html);
       for (const key of input.tabs) {
         await page.click(`[data-view="${key}"]`);
-        await page.screenshot({ path: `${input.out}/${input.prefix}${key}.png`, fullPage: true });
+        await page.screenshot({ path: `${input.out}/${input.prefix}${key}.png`, fullPage: true, style });
       }
     } finally {
       await browser.close();

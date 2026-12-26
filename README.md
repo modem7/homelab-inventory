@@ -175,7 +175,9 @@ storage names) plus
 Apps are only counted, every machine and storage is `server N`, and only the plumbing (Traefik,
 Cloudflare, CrowdSec, Authentik) keeps its name. It leaves out how apps are protected, port
 forwards, tunnels, warnings, and which machines are backed up when: only the number of backup
-places is given, and the Overview draws one line from all servers together to one box.
+places is given, and the Overview draws one line from all servers together to one box. Apps are
+not listed by purpose, and Proxmox virtual machines and LXC containers are both counted as guests. Its PNGs
+are stills: they leave out the buttons.
 What may appear is a list in `diagram/publish.py`, so anything added later stays out until it is
 named there. Its own leak check stops the write if any container name is still there, or if a
 machine is not `server N`. `render` deletes every `share-counts-*.png` before it takes new ones.
@@ -229,7 +231,7 @@ the image name too. Case, spaces and punctuation are ignored. `purposes:` for an
 first, then your groups in the order listed, then the built-in words. A group with the
 exact name of a built-in one adds words to it (the built-in groups differ a little between
 tabs), and `colour` then replaces its colour. `share.html` shows your group names, cleaned
-like other text; the counts-only copy counts them as "Other".
+like other text; the counts-only copy does not list apps by group.
 
 `backup_places:` lists places that hold copies but are in no Proxmox backup job, such as
 the targets of a file backup:

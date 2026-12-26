@@ -72,18 +72,33 @@ def load_graph(docs: Path):
     return inventory, graph, written
 
 
+def _proxied(routes) -> bool:
+    """Whether Cloudflare's proxy is in front of anything that has a web route."""
+    web = {r["name"] for r in routes if r["kind"] in ("ingress", "tunnel")}
+    # A name with a record of its own is not answered by a wildcard.
+    by_wildcard = web - {r["name"] for r in routes if r["kind"] == "dns"}
+    return any(
+        r["kind"] == "dns"
+        and r.get("via") == "proxied"
+        and (r["name"] in web
+             or r["name"].startswith("*.") and any(n.endswith(r["name"][1:]) for n in by_wildcard))
+        for r in routes
+    )  # fmt: skip
+
+
 def _counts(inventory, graph, written, keep, font):
     """The counts copy: (page, problems). Machines are renamed; apps are only counted."""
     rules = redact.rules(inventory, graph, keep, ("machine-names",), publish.SERVER)
     models = []
     tabs_ = _models(inventory, graph, written, rules)
     totals = tabs_[0][2].totals  # the Summary counts for the other tabs too
+    proxied = _proxied(inventory["records"].get("route", []))
     for key, name, tab, every in tabs_:
         if key in publish.TABS:
             tab.totals = totals
             redact.apply(tab, rules)
             redact.counts(tab, key)
-            models.append((key, name, publish.publish(key, tab), every))
+            models.append((key, name, publish.publish(key, tab, proxied), every))
     drawn = _drawn(models)
     text = "\n".join(
         "\n".join([redact.html_text(d), redact.model_text(m, images=False)])
@@ -167,7 +182,8 @@ def share(docs: Path, out: Path, keep=(), hide=(), committed=False, warnings=Non
             for page, prefix, shown_tabs in (("share", "share-", ["summary", "every"]),
                                        ("share-counts", "share-counts-", list(publish.TABS))):
                 node({"cmd": "shot", "html": str((out / f"{page}.html").resolve()),
-                      "out": str(out.resolve()), "tabs": shown_tabs, "prefix": prefix})  # fmt: skip
+                      "out": str(out.resolve()), "tabs": shown_tabs, "prefix": prefix,
+                      "still": page == "share-counts"})  # fmt: skip
         except NodeError as error:
             if warnings is None:
                 return [f"share: pictures not written: {error}"]
