@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The rules for what may be committed: only addresses, MACs and domains made for examples.
 
 - MACs: only the documentation block 00:00:5E:00:53:xx. Read with colons, dashes, Cisco
@@ -95,6 +97,9 @@ _PROXMOX = "tests/test_proxmox.py"
 _SANITISE = "tests/test_sanitise.py"
 _SHARE = "tests/test_share.py"
 EXCEPTIONS: dict[str, set[str]] = {
+    # Links inside the licence text.
+    "fsf.org": {"LICENSE"},
+    "www.gnu.org": {"LICENSE"},
     # Public addresses the tests need: nothing from a documentation range counts as public.
     "1.2.3.4": {
         "tests/test_cloudflare.py",

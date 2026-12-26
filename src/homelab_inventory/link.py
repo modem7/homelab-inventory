@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Connect records from different sources. An ambiguous match is reported, not guessed."""
 
 from collections import defaultdict

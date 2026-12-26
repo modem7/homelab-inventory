@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 from homelab_inventory import machines
 
 A, B = "00:00:5e:00:53:01", "00:00:5e:00:53:02"

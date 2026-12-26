@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Containers read from read-only Docker socket proxies, one per host.
 
 Only `GET /info` and `GET /containers/json` are used. Never `inspect`: it returns environment

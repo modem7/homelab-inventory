@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Container collection must not depend on one tool (Dockhand today).
 
 A collector returns neutral Host and Container records. Everything after it (linking, pages,

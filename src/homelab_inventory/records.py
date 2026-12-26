@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Neutral record types. A field that is not declared here can never be saved."""
 
 from dataclasses import asdict, dataclass, field

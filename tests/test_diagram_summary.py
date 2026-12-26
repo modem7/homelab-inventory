@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The Summary tab: every figure comes from the inventory, and share copies check it."""
 
 import re

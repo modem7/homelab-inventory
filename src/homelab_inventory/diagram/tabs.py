@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The Overview, Networks and Access tabs, drawn like the Every app tab.
 
 Only the front doors and the servers are boxes. The machines inside a server are plain

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """What of the counts copy may be published: how much there is, never where the weak side is.
 
 Everything here is a list of what may stay. The page embeds each box as JSON, so a field, a

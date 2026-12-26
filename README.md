@@ -266,3 +266,7 @@ A bare name with one of these endings is not seen, because file names and code u
 `.at`, `.id`, `.is`, `.sh`, `.md`, `.py`, `.to`, `.group`, `.network`, `.one`, `.top`, `.host`,
 `.page`, `.link`, `.name`, `.jobs`, `.direct`, `.health`, `.place`, `.run`, `.box`, `.click`,
 `.domains`. Nor is any ending that is not in the list in `tests/leak_guard.py`.
+
+## Licence
+
+[AGPL-3.0-or-later](LICENSE), with attribution terms in [NOTICE](NOTICE). Versions released before the change remain available under MIT.

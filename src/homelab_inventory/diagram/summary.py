@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The Summary tab: the homelab in five boxes, in plain language.
 
 Data goes in the fields that `redact` cleans and checks (`note`, `sub`, `chips`, `details`).

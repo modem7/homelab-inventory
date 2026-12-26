@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 from sample import empty_overrides, inventory
 
 from homelab_inventory.diagram import layout, model, svg
