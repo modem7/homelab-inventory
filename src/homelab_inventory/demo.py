@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The `demo` command: an invented homelab, drawn by the normal `render`. No network, no secrets.
 
 Nothing here is real: addresses and MACs are from the documentation ranges, names are made up.

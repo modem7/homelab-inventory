@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """No real address, MAC or domain may be committed: see leak_guard.py for the rules.
 
 Planted values are built from pieces, so that this file passes the guard itself.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The README's pictures and demo link must be files the Pages workflow publishes."""
 
 import re

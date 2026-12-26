@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The two other ways of looking at it: what can be reached, and the Docker networks."""
 
 from collections import defaultdict

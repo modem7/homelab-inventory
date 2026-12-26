@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The rules for what may be committed: only addresses, MACs and domains made for examples.
 
 - MACs: only the documentation block 00:00:5E:00:53:xx. Read with colons, dashes, Cisco

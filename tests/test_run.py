@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 from homelab_inventory import records, store
 from homelab_inventory.collectors.base import Result
 from homelab_inventory.run import run

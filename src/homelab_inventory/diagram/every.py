@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The Every app tab: servers as boxes, every app on its machine, grouped by what it is for.
 
 Like the Summary, the markup is drawn from a `Model` only, so redaction sees everything it

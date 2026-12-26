@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """A fresh checkout must run on the Python that CI, the Pages build and the image use."""
 
 import json

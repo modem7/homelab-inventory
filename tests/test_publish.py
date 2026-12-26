@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The counts copy may be published: it says how much there is, never where the weak side is."""
 
 import json

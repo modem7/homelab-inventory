@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Alex Lane (modem7)
+
 // stdin: {"cmd": "layout", "graph": <elk graph>}, {"cmd": "png", "svg": "...", "width": n}
 // or {"cmd": "shot", "html": path, "tabs": [key], "out": dir, "prefix": text, "still": bool} (needs Chromium).
 // stdout: the laid-out graph as JSON, or the PNG bytes.

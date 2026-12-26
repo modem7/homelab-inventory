@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Join the records that describe one machine: by MAC, then IP, then name."""
 
 import ipaddress
