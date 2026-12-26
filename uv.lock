@@ -157,7 +157,7 @@ requires-dist = [
     { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "requests" },
-    { name = "udmp-monitor", git = "https://github.com/modem7/udmp-monitor?rev=66ad625a3e262ec5a9b9997814f182a05936fbee" },
+    { name = "udmp-monitor", git = "https://github.com/modem7/udmp-monitor?rev=8e4873da5ea1169fb09f348ad18ffe949c942d3e" },
 ]
 
 [package.metadata.requires-dev]
@@ -333,7 +333,7 @@ wheels = [
 [[package]]
 name = "udmp-monitor"
 version = "0.1.0"
-source = { git = "https://github.com/modem7/udmp-monitor?rev=66ad625a3e262ec5a9b9997814f182a05936fbee#66ad625a3e262ec5a9b9997814f182a05936fbee" }
+source = { git = "https://github.com/modem7/udmp-monitor?rev=8e4873da5ea1169fb09f348ad18ffe949c942d3e#8e4873da5ea1169fb09f348ad18ffe949c942d3e" }
 dependencies = [
     { name = "python-dotenv" },
     { name = "requests" },
