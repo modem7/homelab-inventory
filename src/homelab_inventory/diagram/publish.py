@@ -146,7 +146,7 @@ def _letters(number: int) -> str:
 def number(models, aliases) -> None:
     """Write each one-word alias as "server A", or "guest A1" for a box inside server A.
 
-    Both are counted in the order they are drawn, so neither says anything about the real machine.
+    Both are counted in the order they are drawn.
     Only after the leak check: a real name such as "server" is found inside "server A".
     """
     aliases, names, servers = set(aliases), {}, 0
