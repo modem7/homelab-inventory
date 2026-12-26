@@ -97,6 +97,9 @@ _PROXMOX = "tests/test_proxmox.py"
 _SANITISE = "tests/test_sanitise.py"
 _SHARE = "tests/test_share.py"
 EXCEPTIONS: dict[str, set[str]] = {
+    # Links inside the licence text.
+    "fsf.org": {"LICENSE"},
+    "www.gnu.org": {"LICENSE"},
     # Public addresses the tests need: nothing from a documentation range counts as public.
     "1.2.3.4": {
         "tests/test_cloudflare.py",
