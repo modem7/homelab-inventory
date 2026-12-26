@@ -297,6 +297,7 @@ WEB = ("ingress", APP, "traefik")
         ([("dns", APP, "proxied"), ("tunnel", APP, "lab")], True),
         ([("dns", "*.example.test", "proxied"), WEB], True),
         ([("dns", APP, ""), WEB], False),
+        ([("dns", "*.example.test", "proxied"), ("dns", APP, ""), WEB], False),
         # Proxied, but not in front of anything here.
         ([("dns", "blog.example.test", "proxied"), WEB], False),
         # A tunnel may be called anything.

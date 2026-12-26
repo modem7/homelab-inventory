@@ -75,11 +75,13 @@ def load_graph(docs: Path):
 def _proxied(routes) -> bool:
     """Whether Cloudflare's proxy is in front of anything that has a web route."""
     web = {r["name"] for r in routes if r["kind"] in ("ingress", "tunnel")}
+    # A name with a record of its own is not answered by a wildcard.
+    by_wildcard = web - {r["name"] for r in routes if r["kind"] == "dns"}
     return any(
         r["kind"] == "dns"
         and r.get("via") == "proxied"
         and (r["name"] in web
-             or r["name"].startswith("*.") and any(n.endswith(r["name"][1:]) for n in web))
+             or r["name"].startswith("*.") and any(n.endswith(r["name"][1:]) for n in by_wildcard))
         for r in routes
     )  # fmt: skip
 
