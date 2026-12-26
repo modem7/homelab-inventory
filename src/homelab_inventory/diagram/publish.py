@@ -10,7 +10,8 @@ from .model import HOMELAB, Edge, Item, Model
 from .tabs import ALL_SERVERS
 
 TABS = ("summary", "overview")
-SERVER = "server"  # every machine is "server N"
+SERVER = "server"  # a machine is "server A", and a guest on it "guest A1"
+MADE_UP = "Server and guest names are made up, only to tell machines apart."
 HEADINGS = {
     "summary": ("Homelab at a glance", "What we run, and how it fits together."),
     "overview": ("The machines, and what moves between them",
@@ -88,7 +89,7 @@ def _guests(caption: str) -> str:
 
 
 def _overview(model, proxied) -> Model:
-    # Every box is numbered again: a gap would show that something was left out.
+    # Every box gets a new id: a gap would show that something was left out.
     items, servers, inner = [], {}, 0
     for i in model.items:
         if i.id in DOORS:
@@ -123,7 +124,7 @@ def _overview(model, proxied) -> Model:
             hint += ", and from the servers together to their backups"
     for n, edge in enumerate(edges):
         edge.id = f"o:line{n}"
-    return Model(items, edges, [], headings=(), hint=f"{hint}.")
+    return Model(items, edges, [], headings=(), hint=f"{hint}. {MADE_UP}")
 
 
 def not_aliases(models, machines) -> list[str]:
@@ -133,13 +134,33 @@ def not_aliases(models, machines) -> list[str]:
                    if not i.fixed and i.label not in aliases})  # fmt: skip
 
 
-def number(models, aliases) -> None:
-    """Write each one-word alias as "server N", counted in the order they are drawn.
+def _letters(number: int) -> str:
+    """A to Z, then AA, AB and so on."""
+    out = ""
+    while number:
+        number, rest = divmod(number - 1, 26)
+        out = chr(ord("A") + rest) + out
+    return out
 
-    Only after the leak check: a real name such as "server" is found inside "server 1".
+
+def number(models, aliases) -> None:
+    """Write each one-word alias as "server A", or "guest A1" for a box inside server A.
+
+    Both are counted in the order they are drawn.
+    Only after the leak check: a real name such as "server" is found inside "server A".
     """
-    aliases, order = set(aliases), {}
+    aliases, names, servers = set(aliases), {}, 0
     for model in models:
-        for item in model.walk():
-            if not item.fixed and item.label in aliases:
-                item.label = f"{SERVER} {order.setdefault(item.label, len(order) + 1)}"
+        for item in model.items:
+            if item.fixed or item.label not in aliases:
+                continue
+            if item.label not in names:
+                servers += 1
+                names[item.label] = (f"{SERVER} {_letters(servers)}", _letters(servers))
+            item.label, letter = names[item.label]
+            guests = 0
+            for inner in item.children:
+                if inner.fixed or inner.label not in aliases:
+                    continue
+                guests += 1
+                inner.label = f"guest {letter}{guests}"
