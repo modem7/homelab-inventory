@@ -30,7 +30,7 @@ purposes: {}
 # over the built-in words. The first group listed that matches is used. A word is looked for in
 # an app's name (on the Summary tab, its image name too), ignoring case and punctuation.
 # `colour` is optional and needs quotes. A built-in group's name adds words to that group.
-# Share-counts copies count your own groups as "Other".
+# Share-counts copies do not list apps by group.
 groups: []
   # - name: Board games
   #   colour: "#8f76c4"

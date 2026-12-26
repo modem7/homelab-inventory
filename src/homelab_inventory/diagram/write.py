@@ -72,13 +72,25 @@ def load_graph(docs: Path):
     return inventory, graph, written
 
 
+def _proxied(routes) -> bool:
+    """Whether Cloudflare's proxy is in front of anything that has a web route."""
+    web = {r["name"] for r in routes if r["kind"] in ("ingress", "tunnel")}
+    return any(
+        r["kind"] == "dns"
+        and r.get("via") == "proxied"
+        and (r["name"] in web
+             or r["name"].startswith("*.") and any(n.endswith(r["name"][1:]) for n in web))
+        for r in routes
+    )  # fmt: skip
+
+
 def _counts(inventory, graph, written, keep, font):
     """The counts copy: (page, problems). Machines are renamed; apps are only counted."""
     rules = redact.rules(inventory, graph, keep, ("machine-names",), publish.SERVER)
     models = []
     tabs_ = _models(inventory, graph, written, rules)
     totals = tabs_[0][2].totals  # the Summary counts for the other tabs too
-    proxied = any(r.get("via") == "proxied" for r in inventory["records"].get("route", []))
+    proxied = _proxied(inventory["records"].get("route", []))
     for key, name, tab, every in tabs_:
         if key in publish.TABS:
             tab.totals = totals

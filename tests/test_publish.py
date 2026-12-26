@@ -286,6 +286,34 @@ def test_the_captions_hold_for_any_guest_and_a_proxied_front_door(tmp_path):
     assert "DNS and proxy" in drawn(page)
 
 
+APP = "app.example.test"
+WEB = ("ingress", APP, "traefik")
+
+
+@pytest.mark.parametrize(
+    "routes, said",
+    [
+        ([("dns", APP, "proxied"), WEB], True),
+        ([("dns", APP, "proxied"), ("tunnel", APP, "lab")], True),
+        ([("dns", "*.example.test", "proxied"), WEB], True),
+        ([("dns", APP, ""), WEB], False),
+        # Proxied, but not in front of anything here.
+        ([("dns", "blog.example.test", "proxied"), WEB], False),
+        # A tunnel may be called anything.
+        ([("tunnel", APP, "proxied")], False),
+    ],
+)
+def test_a_proxy_is_claimed_only_in_front_of_a_web_route(routes, said):
+    rows = [{"kind": kind, "name": name, "via": via} for kind, name, via in routes]
+    assert write._proxied(rows) is said
+
+
+def test_the_front_door_does_not_say_there_is_no_proxy(tmp_path, monkeypatch):
+    monkeypatch.setattr(write, "_proxied", lambda routes: False)
+    said = drawn(page_of(rendered(tmp_path)))
+    assert '<b class="fixed">Cloudflare</b><span class="fixed">DNS</span>' in said
+
+
 def test_only_the_counts_pictures_are_taken_as_stills(tmp_path, monkeypatch):
     docs, _ = checkout(tmp_path)
     asked = []

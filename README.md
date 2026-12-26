@@ -176,7 +176,7 @@ Apps are only counted, every machine and storage is `server N`, and only the plu
 Cloudflare, CrowdSec, Authentik) keeps its name. It leaves out how apps are protected, port
 forwards, tunnels, warnings, and which machines are backed up when: only the number of backup
 places is given, and the Overview draws one line from all servers together to one box. Apps are
-not listed by purpose, and virtual machines and containers are both counted as guests. Its PNGs
+not listed by purpose, and Proxmox virtual machines and LXC containers are both counted as guests. Its PNGs
 are stills: they leave out the buttons.
 What may appear is a list in `diagram/publish.py`, so anything added later stays out until it is
 named there. Its own leak check stops the write if any container name is still there, or if a

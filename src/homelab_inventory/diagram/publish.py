@@ -92,7 +92,10 @@ def _overview(model, proxied) -> Model:
     items, servers, inner = [], {}, 0
     for i in model.items:
         if i.id in DOORS:
-            about = "DNS and proxy" if proxied and i.id == "o-box:cloudflare" else i.about
+            about = i.about
+            if i.id == "o-box:cloudflare":
+                # Never "public DNS": it would say that no proxy is in front.
+                about = "DNS and proxy" if proxied else "DNS"
             items.append(Item(i.id, DOORS[i.id], i.column, fixed=True, about=about))
         elif i.id.startswith("o-box:server"):
             inside = []
