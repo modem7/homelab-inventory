@@ -223,3 +223,12 @@ def test_demo_prints_a_folder_that_the_console_cannot_encode(tmp_path):
     )
     assert done.returncode == 0, done.stderr.decode("cp1252", errors="replace")
     assert b"demo: written" in done.stdout
+
+
+def test_demo_reports_a_folder_it_cannot_read(tmp_path, monkeypatch, capsys):
+    def unreadable(out):
+        raise PermissionError("no access to that folder")
+
+    monkeypatch.setattr(demo_data, "refusal", unreadable)
+    assert demo(monkeypatch, tmp_path) == 1
+    assert "not written: no access to that folder" in capsys.readouterr().err

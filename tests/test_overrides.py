@@ -55,3 +55,10 @@ def test_public_addresses_never_leave_the_loader(tmp_path):
     data, warnings = overrides.load(path)
     assert data["links"][0]["label"] == "via public-unnamed"
     assert len(warnings) == 1
+
+
+def test_a_file_that_is_not_utf8_is_reported_not_raised(tmp_path):
+    path = tmp_path / "overrides.yml"
+    path.write_bytes("hide: [café]".encode("cp1252"))
+    with pytest.raises(overrides.OverrideError, match="not UTF-8"):
+        overrides.load(path)
