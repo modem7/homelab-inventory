@@ -9,7 +9,7 @@ from sample import container, empty_overrides, inventory
 
 from homelab_inventory import demo
 from homelab_inventory import records as r
-from homelab_inventory.diagram import every, layout, model, redact, summary, tabs
+from homelab_inventory.diagram import every, layout, model, redact, summary, tabs, write
 from homelab_inventory.link import link
 
 
@@ -91,7 +91,9 @@ def test_purposes_move_an_app_as_on_the_summary_tab(group):
     assert [g for g, _ in webs(m)] == [group, group]
     assert all(i.details[0] == ("Used for", group) for i in apps(m) if i.label == "web")
     page = every.draw(m)
-    assert f">{group}</div>" in page  # a heading over the published one
+    # A heading over the published one. Only ours is marked as fixed text.
+    fixed = " fixed" if group in every.OURS else ""
+    assert f'<div class="e-ch{fixed}">{group}</div>' in page
     assert f">{group}</u>" in page  # and in the legend
     assert page.count(">web</span>") == 2  # neither is dropped for having a new group
     # Our own headings are left out of the share copies' leak check; the owner's are not.
@@ -145,6 +147,13 @@ def test_the_networks_tab_follows_purposes():
     written = {"purposes": {"web (Apps)": "Running the homelab"}}
     page = tabs.draw_networks(tabs.networks(inv, graph, written))
     assert f'--c:{every.COLOURS["Running the homelab"]}">web</span>' in page
+
+
+def test_the_written_diagram_hands_purposes_to_the_networks_tab():
+    inv, graph, _ = made()
+    written = {"purposes": {"web (Apps)": "Running the homelab"}}
+    tab = next(m for key, _, m, _ in write._models(inv, graph, written) if key == "networks")
+    assert f'--c:{every.COLOURS["Running the homelab"]}">web</span>' in tabs.draw_networks(tab)
 
 
 def test_the_counts_copy_does_not_keep_a_group_the_owner_named():

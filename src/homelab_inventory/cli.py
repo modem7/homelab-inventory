@@ -10,7 +10,7 @@ from pathlib import Path
 
 import requests
 import yaml
-from dotenv import load_dotenv
+from dotenv import dotenv_values, find_dotenv, load_dotenv
 
 from . import build, demo, store
 from .diagram import write
@@ -60,8 +60,22 @@ def collect(docs: Path, env, session_factory, now: str) -> list[str]:
     return problems
 
 
+def node_setting() -> None:
+    """Take HOMELAB_INVENTORY_NODE, and nothing else, from .env: drawing needs no secrets."""
+    # The file udmp finds when `run` imports it (up from the install), else the one here.
+    try:
+        value = dotenv_values(find_dotenv() or Path(".env")).get("HOMELAB_INVENTORY_NODE")
+    except (OSError, UnicodeDecodeError):
+        return
+    if value:
+        os.environ.setdefault("HOMELAB_INVENTORY_NODE", value)
+
+
 def run_demo(out: Path) -> int:
-    reason = demo.refusal(out)
+    try:
+        reason = demo.refusal(out)
+    except OSError as error:
+        reason = str(error)
     if reason:
         print(f"demo: not written: {reason}", file=sys.stderr)
         return 1
@@ -118,6 +132,9 @@ def main() -> None:
 
     if args.command == "demo":
         sys.exit(run_demo(args.out))
+
+    if args.command in ("render", "share"):
+        node_setting()
 
     if args.command == "share":
         try:

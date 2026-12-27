@@ -5,9 +5,10 @@ import os
 import subprocess
 import sys
 
+import pytest
 from sample import inventory
 
-from homelab_inventory import build, store
+from homelab_inventory import build, cli, store
 
 
 def checkout(tmp_path, overrides=""):
@@ -110,3 +111,26 @@ def test_without_node_the_pages_are_still_written(tmp_path, monkeypatch):
     errors, _ = build.render(docs)
     assert errors[0].startswith("diagram not written")
     assert (docs / "generated/README.md").exists()
+
+
+@pytest.mark.parametrize("installed", [False, True])
+@pytest.mark.parametrize("command", ["render", "share"])
+def test_drawing_takes_only_the_node_folder_from_env_file(
+        tmp_path, monkeypatch, command, installed):
+    # Found up from the install, or in this folder; never a developer's own .env.
+    found = tmp_path / ("install/.env" if installed else ".env")
+    found.parent.mkdir(exist_ok=True)
+    monkeypatch.setattr(cli, "find_dotenv", lambda: str(found) if installed else "")
+    found.write_text(
+        "HOMELAB_INVENTORY_NODE=elsewhere\nPROXMOX_TOKEN=made-up\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    for name in ("HOMELAB_INVENTORY_NODE", "PROXMOX_TOKEN"):
+        monkeypatch.setenv(name, "")  # so monkeypatch puts it back afterwards
+        monkeypatch.delenv(name)
+    extra = ["--out", str(tmp_path / "out")] if command == "share" else []
+    argv = ["homelab-inventory", command, "--docs", str(tmp_path), *extra]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert os.environ["HOMELAB_INVENTORY_NODE"] == "elsewhere"
+    assert "PROXMOX_TOKEN" not in os.environ

@@ -142,7 +142,9 @@
       }
       count++;
       if (label) {
-        const t = make("text", { class: "e-lab", x: at[0] + 6, y: at[1] - 5 });
+        const anchor = at[2] || "start";
+        const x = at[0] + { start: 6, middle: 0, end: -6 }[anchor];
+        const t = make("text", { class: "e-lab", x, y: at[1] - 5, "text-anchor": anchor });
         t.textContent = label;
       }
     }
@@ -209,6 +211,8 @@
         const y = a.y - 8 + rank * 10, sx = left ? a.l : a.r;
         pts = [[sx, y], [ex, y], [ex, b.t]];
         at = [left ? ex + 4 : sx + 6, y];
+        // No room before the box it leaves: the words go the other side of the upright.
+        if (left && ex + 54 > a.l) at = [ex, y + 20, "end"];
       } else if (how === "side") {
         const ex = b.x + to.off;
         if (ex > a.r + 140) {
@@ -232,6 +236,8 @@
       } else {
         pts = [[a.r, a.y], [b.l, b.y]];
         at = [(a.r + b.l) / 2 - 20, a.y];
+        // Boxes too close for the words to sit between them: they go above the row.
+        if (b.l - a.r < 112) at = [(a.r + b.l) / 2, Math.min(a.t, b.t), "middle"];
       }
       line(pts, kind, s.textContent, at, hues(sheet.querySelector(`[data-node="${CSS.escape(s.dataset.to)}"]`)));
     });
@@ -251,7 +257,11 @@
     const every = hues(sheet);
     if (vis && cf) line([[vis.x, vis.b], [cf.x, cf.t]], "web", "public DNS", [cf.x, (vis.b + cf.t) / 2 + 4], every);
     if (cf && tr) line([[cf.l + 30, cf.b], [cf.l + 30, cf.b + 22], [tr.r - 60, cf.b + 22], [tr.r - 60, tr.t]], "web", "https", [tr.r - 50, cf.b + 16], hues(sheet.querySelector(".e-tunnel")));
-    if (rtr && tr) line([[rtr.x, rtr.b], [rtr.x, tr.y], [tr.l, tr.y]], "forward", "port forward", [rtr.x + 8, tr.y - 6], every);
+    if (rtr && tr) {
+      // With no room along the foot of the line, the words sit beside its upright.
+      const at = tr.l - rtr.x < 90 ? [rtr.x, rtr.b + 22] : [rtr.x + 8, tr.y - 6];
+      line([[rtr.x, rtr.b], [rtr.x, tr.y], [tr.l, tr.y]], "forward", "port forward", at, every);
+    }
     if (tr && cs) line([[tr.r, tr.y], [cs.l, cs.y]], "web");
     const servers = Array.from(sheet.querySelectorAll(".e-server")).map(rect);
     const found = pills.map((el) => {
